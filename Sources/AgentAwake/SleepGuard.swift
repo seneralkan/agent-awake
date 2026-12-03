@@ -28,10 +28,12 @@ final class SleepGuard: ObservableObject {
     @Published var language: Language {
         didSet { defaults.set(language.rawValue, forKey: "language") }
     }
-    /// Running agent processes by name.
+    /// Running agent processes by name (Cursor workers are shown as `cursor`).
     @Published private(set) var agents: [String: Int] = [:]
     /// Claude Code sessions working on a prompt right now (only meaningful when hooks are installed).
     @Published private(set) var claudeWorking = 0
+    /// Cursor agent sessions with recent local activity (transcript / store WAL).
+    @Published private(set) var cursorWorking = 0
     @Published private(set) var hooksInstalled = false
     @Published private(set) var sleepDisabled = false
     @Published private(set) var hasPermission = false
@@ -39,7 +41,8 @@ final class SleepGuard: ObservableObject {
     @Published private(set) var lastError: GuardError?
 
     var processNames: Set<String> {
-        Set(defaults.stringArray(forKey: "processNames") ?? ["claude", "codex", "gemini", "aider", "opencode"])
+        Set(defaults.stringArray(forKey: "processNames")
+            ?? ["claude", "codex", "gemini", "aider", "opencode", "cursor-agent"])
     }
 
     /// True only when this app turned sleep off, so a manual `pmset disablesleep 1` is never undone by us.
@@ -66,8 +69,17 @@ final class SleepGuard: ObservableObject {
 
     func tick() {
         let now = Date()
-        agents = ProcessScanner.count(names: processNames)
+        var found = ProcessScanner.count(names: processNames)
         hooksInstalled = HookBridge.isInstalled()
+
+        // Cursor cloud workers exec versioned `node` under `cursor-agent/` and linger while idle.
+        // Only surface `cursor` when a local session file shows a live turn.
+        let cursorOpen = found.removeValue(forKey: "cursor-agent") ?? 0
+        cursorWorking = CursorBridge.workingSessions()
+        if cursorWorking > 0 {
+            found["cursor"] = max(cursorOpen, cursorWorking)
+        }
+        agents = found
 
         // With hooks, an open-but-idle Claude Code session doesn't count; only one working on a prompt does.
         var active = agents

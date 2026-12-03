@@ -53,6 +53,10 @@ enum Pmset {
 
 enum ProcessScanner {
     /// Counts running processes whose exact name is in `names` (case-sensitive, so the "Claude" desktop app is not counted).
+    ///
+    /// Also resolves versioned installs from the executable path:
+    /// - `…/<tool>/versions/<ver>` (Claude Code) → `<tool>`
+    /// - `…/<tool>/versions/<ver>/node` (Cursor `cursor-agent`) → `<tool>`
     static func count(names: Set<String>) -> [String: Int] {
         let capacity = Int(proc_listallpids(nil, 0)) + 64
         var pids = [pid_t](repeating: 0, count: capacity)
@@ -64,17 +68,28 @@ enum ProcessScanner {
             guard proc_name(pid, &buf, UInt32(buf.count)) > 0 else { continue }
             var name = String(cString: buf)
             if !names.contains(name) {
-                // Versioned installs (e.g. Claude Code's native installer) exec `.../claude/versions/2.1.332`,
-                // so the process name is the version number; take the tool name from the path instead.
-                guard proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count)) > 0 else { continue }
-                let parts = String(cString: pathBuf).split(separator: "/")
-                guard parts.count >= 3, parts[parts.count - 2] == "versions" else { continue }
-                name = String(parts[parts.count - 3])
-                guard names.contains(name) else { continue }
+                guard proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count)) > 0,
+                      let resolved = toolName(fromPath: String(cString: pathBuf)),
+                      names.contains(resolved) else { continue }
+                name = resolved
             }
             result[name, default: 0] += 1
         }
         return result
+    }
+
+    /// Derives the agent tool name from a versioned install path, or `nil` if it doesn't match.
+    static func toolName(fromPath path: String) -> String? {
+        let parts = path.split(separator: "/")
+        // `…/<tool>/versions/<ver>`
+        if parts.count >= 3, parts[parts.count - 2] == "versions" {
+            return String(parts[parts.count - 3])
+        }
+        // `…/<tool>/versions/<ver>/node` (and similar helpers inside the version dir)
+        if parts.count >= 4, parts[parts.count - 3] == "versions" {
+            return String(parts[parts.count - 4])
+        }
+        return nil
     }
 }
 
