@@ -61,8 +61,8 @@ AgentAwake flips that switch for you, automatically, at the right moments:
 
 Click the moon in the menu bar:
 
-- **Status orb.** It's the app icon in miniature. While agents work, a mint `>_` glows next to the moon.
-- **Live agents.** A terminal-style list of running agents. Claude Code sessions show as *open* or *working* when hooks are installed.
+- **Status light.** A flat amber dot while sleep is blocked; quieter when agents are only open or idle.
+- **Live agents.** A quiet list of running agents. Claude Code shows *open* / *working* with hooks; Cursor shows as `cursor` while a turn is live.
 - **Setup.** Two steps with one-click buttons, shown only until both are done.
 - **Settings.** Auto-block, battery floor, notifications, launch at login and language.
 
@@ -156,7 +156,7 @@ AgentAwake polls every 5 s. If at least one fresh marker exists, Claude counts a
 
 **Safety nets:** markers are deleted when no `claude` process is running, and any marker not refreshed for 3 hours is treated as stale. A killed session can never keep your Mac awake forever.
 
-Other agents (`codex`, `gemini`, `aider`, `opencode`) are detected by process name.
+Other agents (`codex`, `gemini`, `aider`, `opencode`) are detected by process name. Cursor agents are detected from live session files under `~/.cursor/projects` (and from `cursor-agent` workers when a turn is active), and show up as `cursor`.
 
 ## Configuration
 
@@ -164,13 +164,13 @@ Everything common is in the menu. A few advanced options are set with `defaults`
 
 ```bash
 # Which process names count as agents (exact, case-sensitive match)
-defaults write com.jarvis.AgentAwake processNames -array claude codex gemini aider opencode
+defaults write com.jarvis.AgentAwake processNames -array claude codex gemini aider opencode cursor-agent
 
 # Reset to the default list
 defaults delete com.jarvis.AgentAwake processNames
 ```
 
-The match is case-sensitive on purpose: the Claude **desktop app** (`Claude`) is not counted, but Claude Code sessions it launches (`claude`) are.
+The match is case-sensitive on purpose: the Claude **desktop app** (`Claude`) is not counted, but Claude Code sessions it launches (`claude`) are. Versioned installs are resolved from the path (`…/claude/versions/…`, `…/cursor-agent/versions/…/node`).
 
 ## ⚠️ Things to know
 
@@ -203,7 +203,8 @@ There are other good lid-awake apps, such as [Sleepless](https://github.com/Abou
 ```
 Sources/AgentAwake/
   App.swift            entry point, --uninstall-hooks / --render-screenshot CLI modes
-  PanelView.swift      the popover panel (theme, status orb, terminal, setup, settings)
+  PanelView.swift      the popover panel (theme, status light, agents, setup, settings)
+  CursorBridge.swift   Cursor session activity under ~/.cursor/projects
   SleepGuard.swift     the state machine: poll → decide → pmset
   System.swift         pmset/sudo, process scanner (libproc), battery (IOKit)
   HookBridge.swift     Claude Code hook script + settings.json merge/unmerge

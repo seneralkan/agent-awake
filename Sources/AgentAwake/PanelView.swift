@@ -1,20 +1,31 @@
 import ServiceManagement
 import SwiftUI
 
-// MARK: - Theme (night sky, amber moon, mint terminal glow — same palette as the app icon)
+// MARK: - Theme (quiet night-shift panel — ink neutrals, one amber status accent)
 
 enum Theme {
-    static let skyTop = Color(hex: 0x241A5C)
-    static let skyBottom = Color(hex: 0x090B20)
-    static let mint = Color(hex: 0x7CF7D0)
-    static let amber = Color(hex: 0xFFC86B)
-    static let moonLight = Color(hex: 0xFFE7A8)
-    static let rose = Color(hex: 0xFF7A90)
-    static let sky = Color(hex: 0x8AB4FF)
-    static let ink = Color(hex: 0x0B1028)
-    static let card = Color.white.opacity(0.055)
-    static let stroke = Color.white.opacity(0.09)
-    static let secondary = Color.white.opacity(0.58)
+    /// Page / panel fill (ink ramp).
+    static let page = Color(hex: 0x0B0D14)
+    /// Raised card surface.
+    static let card = Color(hex: 0x11141C)
+    /// Active control / selected chip.
+    static let raised = Color(hex: 0x1A1E28)
+    /// Hairline borders.
+    static let stroke = Color.white.opacity(0.08)
+    /// Primary text.
+    static let text = Color(hex: 0xEEF0F5)
+    /// Secondary text.
+    static let secondary = Color(hex: 0xA3A9B8)
+    /// Muted text and icons.
+    static let muted = Color(hex: 0x7A8296)
+    /// Single accent — status light / primary selection.
+    static let accent = Color(hex: 0xE0A84A)
+    /// Dark ink on accent fills.
+    static let onAccent = Color(hex: 0x1A1408)
+    /// Semantic: error / battery.
+    static let danger = Color(hex: 0xE5484D)
+    /// Semantic: done / positive (toned down).
+    static let positive = Color(hex: 0x4CC38A)
 }
 
 extension Color {
@@ -34,6 +45,18 @@ extension SleepGuard {
     }
 }
 
+extension HeroState {
+    var statusColor: Color {
+        switch self {
+        case .working: Theme.accent
+        case .waiting: Theme.secondary
+        case .idle: Theme.muted
+        case .paused: Theme.muted
+        case .battery: Theme.danger
+        }
+    }
+}
+
 // MARK: - Panel
 
 struct PanelView: View {
@@ -43,36 +66,36 @@ struct PanelView: View {
     private var lang: Language { guardian.language }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             HeroView(state: guardian.heroState, lang: lang)
             if let error = guardian.lastError { ErrorBanner(text: message(for: error)) }
-            TerminalPanel(guardian: guardian)
+            AgentsPanel(guardian: guardian)
             if !guardian.hasPermission || !guardian.hooksInstalled { SetupCard(guardian: guardian) }
             SettingsCard(guardian: guardian, launchAtLogin: $launchAtLogin)
             footer
         }
-        .padding(14)
+        .padding(16)
         .frame(width: 340)
-        .background(NightSky(glow: guardian.heroState == .working ? Theme.mint : Theme.amber))
+        .background(Theme.page)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
         .environment(\.layoutDirection, lang.layoutDirection)
         .preferredColorScheme(.dark)
-        .animation(.easeInOut(duration: 0.25), value: guardian.heroState)
+        .animation(.easeInOut(duration: 0.18), value: guardian.heroState)
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
     }
 
     private var footer: some View {
         HStack {
             Text("AgentAwake \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
-                .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Theme.muted)
+                .monospacedDigit()
             Spacer()
             Button(lang.t(.quit)) { NSApp.terminate(nil) }
                 .buttonStyle(GhostButton())
                 .keyboardShortcut("q")
         }
-        .padding(.horizontal, 4)
     }
 
     private func message(for error: GuardError) -> String {
@@ -84,31 +107,6 @@ struct PanelView: View {
     }
 }
 
-// MARK: - Background
-
-struct NightSky: View {
-    let glow: Color
-    private static let stars: [(x: CGFloat, y: CGFloat, r: CGFloat, a: Double)] = [
-        (0.08, 0.05, 1.2, 0.8), (0.22, 0.12, 0.8, 0.5), (0.41, 0.04, 1.0, 0.7), (0.63, 0.09, 0.7, 0.4),
-        (0.9, 0.06, 1.1, 0.7), (0.78, 0.17, 0.8, 0.5), (0.13, 0.24, 0.7, 0.35), (0.55, 0.2, 0.6, 0.3),
-        (0.95, 0.3, 0.7, 0.35), (0.04, 0.45, 0.8, 0.3), (0.93, 0.62, 0.7, 0.25), (0.06, 0.8, 0.7, 0.25),
-    ]
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Theme.skyTop, Theme.skyBottom], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [glow.opacity(0.22), .clear], center: UnitPoint(x: 0.15, y: 0.06), startRadius: 0, endRadius: 220)
-            Canvas { ctx, size in
-                for s in Self.stars {
-                    let rect = CGRect(x: s.x * size.width - s.r, y: s.y * size.height - s.r, width: s.r * 2, height: s.r * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(s.a)))
-                }
-            }
-        }
-        .ignoresSafeArea()
-    }
-}
-
 // MARK: - Hero
 
 struct HeroView: View {
@@ -116,20 +114,19 @@ struct HeroView: View {
     let lang: Language
 
     var body: some View {
-        HStack(spacing: 14) {
-            StatusOrb(active: state == .working, dimmed: state == .paused)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .center, spacing: 12) {
+            StatusLight(color: state.statusColor, filled: state != .idle)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Theme.text)
                 Text(subtitle)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12, weight: .regular))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .padding(.top, 2)
     }
 
     private var title: String {
@@ -153,130 +150,81 @@ struct HeroView: View {
     }
 }
 
-/// The app icon in miniature: crescent moon, plus a glowing, breathing `>_` while agents work.
-struct StatusOrb: View {
-    let active: Bool
-    let dimmed: Bool
-    @State private var breathe = false
+/// Signature detail: a flat status light — on or off, no glow, no pulse.
+struct StatusLight: View {
+    let color: Color
+    var filled: Bool = true
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [(active ? Theme.mint : Theme.amber).opacity(0.3), .clear],
-                                     center: .center, startRadius: 6, endRadius: 34))
-                .scaleEffect(active && breathe ? 1.15 : 1)
-            Circle()
-                .fill(Color.white.opacity(0.06))
-                .overlay(Circle().stroke(Theme.stroke))
-                .frame(width: 52, height: 52)
-            Moon()
-                .frame(width: active ? 22 : 26, height: active ? 22 : 26)
-                .offset(x: active ? 7 : 0, y: active ? -6 : 0)
-            if active {
-                Text(">_")
-                    .font(.system(size: 13, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(Theme.mint)
-                    .shadow(color: Theme.mint.opacity(0.9), radius: breathe ? 7 : 2)
-                    .offset(x: -8, y: 9)
-                    .transition(.scale.combined(with: .opacity))
+        Group {
+            if filled {
+                Circle().fill(color)
+            } else {
+                Circle().stroke(color, lineWidth: 1.5)
             }
         }
-        .frame(width: 64, height: 64)
-        .saturation(dimmed ? 0 : 1)
-        .opacity(dimmed ? 0.6 : 1)
-        .environment(\.layoutDirection, .leftToRight)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true }
-        }
+        .frame(width: 10, height: 10)
+        .frame(width: 28, height: 28)
+        .background(Circle().fill(Theme.raised))
+        .overlay(Circle().stroke(Theme.stroke, lineWidth: 1))
     }
 }
 
-struct Moon: View {
-    var body: some View {
-        GeometryReader { geo in
-            let d = geo.size.width
-            Circle()
-                .fill(LinearGradient(colors: [Theme.moonLight, Theme.amber], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .mask(
-                    Rectangle()
-                        .overlay(Circle().offset(x: -d * 0.36, y: -d * 0.26).blendMode(.destinationOut))
-                        .compositingGroup()
-                )
-        }
-    }
-}
+// MARK: - Live agents
 
-// MARK: - Live agents ("terminal")
-
-struct TerminalPanel: View {
+struct AgentsPanel: View {
     @ObservedObject var guardian: SleepGuard
-    @State private var cursorVisible = true
 
     private var lang: Language { guardian.language }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Text("~").foregroundStyle(Theme.mint)
-                Text("$ agents").foregroundStyle(.white.opacity(0.85))
-                Spacer()
-                SectionLabel(text: lang.t(.agentsSection))
-            }
-            .environment(\.layoutDirection, .leftToRight)
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: lang.t(.agentsSection))
             if guardian.agents.isEmpty {
-                HStack(spacing: 4) {
-                    Text("– \(lang.t(.noAgents))").font(.system(size: 12)).foregroundStyle(Theme.secondary)
-                    Text("▍").foregroundStyle(Theme.mint).opacity(cursorVisible ? 1 : 0)
-                }
+                Text(lang.t(.noAgents))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.vertical, 4)
             } else {
-                ForEach(guardian.agents.keys.sorted(), id: \.self) { name in
-                    row(name: name, count: guardian.agents[name] ?? 0)
+                VStack(spacing: 2) {
+                    ForEach(guardian.agents.keys.sorted(), id: \.self) { name in
+                        row(name: name, count: guardian.agents[name] ?? 0)
+                    }
                 }
             }
         }
-        .font(.system(size: 12, design: .monospaced))
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.32)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.mint.opacity(0.14)))
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { cursorVisible = false }
-        }
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
     }
 
     @ViewBuilder
     private func row(name: String, count: Int) -> some View {
-        let claudeTracked = name == "claude" && guardian.hooksInstalled
-        let working = claudeTracked ? guardian.claudeWorking > 0 : true
-        HStack(spacing: 8) {
-            PulseDot(color: working ? Theme.mint : Theme.amber, pulsing: working && guardian.sleepDisabled)
-            Text(name).foregroundStyle(.white)
-            Spacer()
-            Text(claudeTracked
-                 ? "\(lang.t(.openCount, count)) · \(lang.t(.workingCount, guardian.claudeWorking))"
-                 : lang.t(.runningCount, count))
-                .font(.system(size: 11.5))
-                .foregroundStyle(Theme.secondary)
-        }
-    }
-}
-
-struct PulseDot: View {
-    let color: Color
-    let pulsing: Bool
-    @State private var on = false
-
-    var body: some View {
-        ZStack {
-            if pulsing {
-                Circle().fill(color.opacity(0.35)).frame(width: 14, height: 14).scaleEffect(on ? 1 : 0.4).opacity(on ? 0 : 1)
+        let workingCount: Int? = {
+            switch name {
+            case "claude" where guardian.hooksInstalled: return guardian.claudeWorking
+            case "cursor": return guardian.cursorWorking
+            default: return nil
             }
-            Circle().fill(color).frame(width: 7, height: 7).shadow(color: color.opacity(0.8), radius: 3)
+        }()
+        let working = workingCount.map { $0 > 0 } ?? true
+        HStack(spacing: 10) {
+            Circle()
+                .fill(working ? Theme.accent : Theme.muted)
+                .frame(width: 7, height: 7)
+            Text(name)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            Text(workingCount.map { "\(lang.t(.openCount, count)) · \(lang.t(.workingCount, $0))" }
+                 ?? lang.t(.runningCount, count))
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Theme.secondary)
+                .monospacedDigit()
         }
-        .frame(width: 14, height: 14)
-        .onAppear {
-            withAnimation(.easeOut(duration: 1.3).repeatForever(autoreverses: false)) { on = true }
-        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -287,7 +235,7 @@ struct SetupCard: View {
     private var lang: Language { guardian.language }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             SectionLabel(text: lang.t(.setupSection))
             SetupStep(number: 1, done: guardian.hasPermission,
                       title: lang.t(.stepPermission), subtitle: lang.t(.stepPermissionSub),
@@ -312,20 +260,28 @@ struct SetupStep: View {
         HStack(spacing: 10) {
             ZStack {
                 if done {
-                    Circle().fill(Theme.mint)
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ink)
+                    Circle().fill(Theme.positive)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Theme.page)
                 } else {
-                    Circle().stroke(Theme.amber.opacity(0.8), lineWidth: 1.5)
-                    Text("\(number)").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(Theme.amber)
+                    Circle().stroke(Theme.stroke, lineWidth: 1)
+                    Text("\(number)")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Theme.secondary)
                 }
             }
             .frame(width: 22, height: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(done ? Theme.secondary : .white)
-                Text(subtitle).font(.system(size: 10.5)).foregroundStyle(Theme.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(done ? Theme.secondary : Theme.text)
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 4)
-            if !done { Button(button, action: action).buttonStyle(PillButton()) }
+            if !done { Button(button, action: action).buttonStyle(PrimaryButton()) }
         }
     }
 }
@@ -339,36 +295,38 @@ struct SettingsCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingRow(icon: "moon.zzz.fill", tint: Theme.amber, title: lang.t(.toggle)) {
-                Toggle("", isOn: $guardian.enabled).mintSwitch()
+            SettingRow(icon: "moon.zzz", title: lang.t(.toggle)) {
+                Toggle("", isOn: $guardian.enabled).accentSwitch()
             }
             RowDivider()
-            SettingRow(icon: batteryIcon, tint: Theme.rose, title: lang.t(.batteryFloor),
+            SettingRow(icon: batteryIcon, title: lang.t(.batteryFloor),
                        detail: guardian.onBattery ? "\(guardian.batteryPercent)%" : nil) {
-                PillPicker(options: SleepGuard.batteryFloorOptions, selection: $guardian.batteryFloor)
+                SegmentPicker(options: SleepGuard.batteryFloorOptions, selection: $guardian.batteryFloor)
             }
             RowDivider()
-            SettingRow(icon: "bell.fill", tint: Theme.sky, title: lang.t(.notifications)) {
-                Toggle("", isOn: $guardian.notificationsEnabled).mintSwitch()
+            SettingRow(icon: "bell", title: lang.t(.notifications)) {
+                Toggle("", isOn: $guardian.notificationsEnabled).accentSwitch()
             }
             RowDivider()
-            SettingRow(icon: "power", tint: Theme.mint, title: lang.t(.launchAtLogin)) {
+            SettingRow(icon: "power", title: lang.t(.launchAtLogin)) {
                 Toggle("", isOn: Binding(
                     get: { launchAtLogin },
                     set: { on in
                         try? (on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister())
                         launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
-                )).mintSwitch()
+                )).accentSwitch()
             }
             RowDivider()
-            SettingRow(icon: "globe", tint: Color(hex: 0xC9A7FF), title: lang.t(.language)) {
+            SettingRow(icon: "globe", title: lang.t(.language)) {
                 Menu {
                     ForEach(Language.allCases) { option in
                         Button(option.nativeName) { guardian.language = option }
                     }
                 } label: {
                     Text(lang.nativeName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondary)
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
@@ -376,8 +334,8 @@ struct SettingsCard: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.stroke))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
     }
 
     private var batteryIcon: String {
@@ -393,7 +351,6 @@ struct SettingsCard: View {
 
 struct SettingRow<Accessory: View>: View {
     let icon: String
-    let tint: Color
     let title: String
     var detail: String? = nil
     @ViewBuilder let accessory: () -> Accessory
@@ -401,47 +358,56 @@ struct SettingRow<Accessory: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 24, height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.opacity(0.16)))
-            Text(title).font(.system(size: 12.5)).foregroundStyle(.white).lineLimit(2)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.muted)
+                .frame(width: 20, height: 20)
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.text)
+                .lineLimit(2)
             if let detail {
-                Text(detail).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.secondary)
+                Text(detail)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
             }
-            Spacer(minLength: 6)
+            Spacer(minLength: 8)
             accessory()
         }
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
     }
 }
 
-struct PillPicker: View {
+struct SegmentPicker: View {
     let options: [Int]
     @Binding var selection: Int
-    @Namespace private var ns
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(options, id: \.self) { value in
                 Text("\(value)%")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(value == selection ? Theme.ink : Theme.secondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
+                    .foregroundStyle(value == selection ? Theme.onAccent : Theme.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                     .background {
                         if value == selection {
-                            Capsule().fill(Theme.mint).matchedGeometryEffect(id: "pill", in: ns)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Theme.accent)
                         }
                     }
-                    .contentShape(Capsule())
-                    .onTapGesture { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = value } }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.15)) { selection = value }
+                    }
             }
         }
         .padding(2)
-        .background(Capsule().fill(Color.black.opacity(0.3)))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
     }
 }
 
@@ -450,10 +416,9 @@ struct PillPicker: View {
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 9.5, weight: .semibold))
-            .tracking(1.1)
-            .foregroundStyle(Theme.secondary)
+        Text(text)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Theme.muted)
     }
 }
 
@@ -461,39 +426,54 @@ struct ErrorBanner: View {
     let text: String
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.rose)
-            Text(text).font(.system(size: 11.5)).foregroundStyle(.white)
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Theme.danger)
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.text)
             Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.rose.opacity(0.14)))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.danger.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.danger.opacity(0.25), lineWidth: 1))
     }
 }
 
 struct RowDivider: View {
-    var body: some View { Rectangle().fill(Theme.stroke).frame(height: 1).padding(.leading, 34) }
+    var body: some View {
+        Rectangle()
+            .fill(Theme.stroke)
+            .frame(height: 1)
+            .padding(.leading, 30)
+    }
 }
 
-struct PillButton: ButtonStyle {
+struct PrimaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
-            .foregroundStyle(Theme.ink)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Theme.mint.opacity(configuration.isPressed ? 0.7 : 1)))
-            .shadow(color: Theme.mint.opacity(0.35), radius: 6)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Theme.accent.opacity(configuration.isPressed ? 0.75 : 1))
+            )
     }
 }
 
 struct GhostButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(.white.opacity(configuration.isPressed ? 0.5 : 0.8))
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(configuration.isPressed ? Theme.muted : Theme.secondary)
             .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(Capsule().stroke(Theme.stroke, lineWidth: 1))
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Theme.stroke, lineWidth: 1)
+            )
     }
 }
 
@@ -501,11 +481,11 @@ extension View {
     func card() -> some View {
         padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.stroke))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.stroke, lineWidth: 1))
     }
 
-    func mintSwitch() -> some View {
-        toggleStyle(.switch).tint(Theme.mint).labelsHidden().controlSize(.small)
+    func accentSwitch() -> some View {
+        toggleStyle(.switch).tint(Theme.accent).labelsHidden().controlSize(.small)
     }
 }
