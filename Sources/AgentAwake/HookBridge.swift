@@ -21,7 +21,7 @@ enum HookBridge {
     # AgentAwake hook for Claude Code. Usage: claude-hook.sh busy|idle  (hook JSON arrives on stdin)
     dir="$HOME/Library/Application Support/AgentAwake/busy"
     id=$(tr -d '\\n' | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p')
-    case "$id" in ""|*/*|.*) exit 0 ;; esac
+    case "$id" in ""|*/*|.*|agent-*) exit 0 ;; esac
     mkdir -p "$dir"
     case "$1" in
       busy) touch "$dir/$id" ;;
@@ -118,13 +118,16 @@ enum HookBridge {
     }
 
     /// Number of Claude Code sessions currently working on a prompt. Deletes stale markers.
+    ///
+    /// Cursor also runs the hooks in ~/.claude/settings.json, with `agent-…` session ids. Those sessions are
+    /// already counted by `CursorBridge`, so their markers are dropped here instead of inflating the Claude count.
     static func workingSessions() -> Int {
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(at: busyDir, includingPropertiesForKeys: [.contentModificationDateKey]) else { return 0 }
         var count = 0
         for file in files {
             let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            if Date().timeIntervalSince(modified) > staleAfter {
+            if file.lastPathComponent.hasPrefix("agent-") || Date().timeIntervalSince(modified) > staleAfter {
                 try? fm.removeItem(at: file)
             } else {
                 count += 1
