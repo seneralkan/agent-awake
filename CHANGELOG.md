@@ -26,7 +26,7 @@ AgentAwake 2 puts your agents in the MacBook notch. Keeping the Mac awake with t
 
 ### Changed
 
-- **Requires macOS 14 (Sonoma).** macOS 13 users stay on [1.1.1](https://github.com/seneralkan/agent-awake/releases/tag/v1.1.1). The Homebrew cask declares `depends_on macos: ">= :sonoma"`.
+- **Requires macOS 14 (Sonoma).** macOS 13 users stay on [1.1.1](https://github.com/seneralkan/agent-awake/releases/tag/v1.1.1). The Homebrew cask declares `depends_on macos: :sonoma`.
 - The Claude Code hook script now appends one JSON line per event to `events/<session_id>.jsonl` instead of touching `busy/<session_id>` markers. It listens to ten events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `Stop`, `StopFailure` and `SessionEnd`, all `"async": true`.
 - Existing 1.x hook installs are migrated automatically at launch. Your own hooks in `~/.claude/settings.json` are kept.
 - A Claude Code session without hooks now follows the busy/idle status in its session file instead of counting as working for as long as the process runs. Claude Code versions without that file keep the 1.x rule.
