@@ -2,6 +2,7 @@ import AppKit
 
 /// Menu bar glyph matching the app icon: crescent moon, plus a `>_` prompt while sleep is blocked.
 /// Template image, so macOS tints it for light/dark menu bars.
+@MainActor
 enum MenuBarIcon {
     static let awake = make(awake: true)
     static let idle = make(awake: false)
