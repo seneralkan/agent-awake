@@ -117,6 +117,8 @@ From an up-to-date `main`:
 
 It checks that the tree is clean and in sync with `origin/main`, then tags `v2.0.0` and pushes the tag. The [release workflow](.github/workflows/release.yml) builds a universal binary, publishes the GitHub release with the zip and its SHA-256, signs and notarizes if the Apple Developer ID secrets are configured, and bumps the cask in [seneralkan/homebrew-tap](https://github.com/seneralkan/homebrew-tap). The secrets are listed at the top of the workflow file.
 
+A beta can ship from any pushed branch: `./scripts/ship.sh 2.0.0-beta.1` publishes a GitHub prerelease and bumps the separate `agentawake@beta` cask (`brew install --cask seneralkan/tap/agentawake@beta`). The stable cask and the "latest" release don't move.
+
 To build a release zip locally without publishing:
 
 ```bash

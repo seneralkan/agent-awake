@@ -165,6 +165,13 @@ brew trust seneralkan/tap        # Homebrew 7+ asks you to trust third-party tap
 brew install --cask agentawake
 ```
 
+While 2.0 is in beta, `agentawake` still installs 1.1.1. To try the beta, install the separate beta cask (it replaces the stable one, so uninstall that first):
+
+```bash
+brew uninstall --cask agentawake           # if 1.x is installed
+brew install --cask agentawake@beta
+```
+
 The first-launch note below applies to Homebrew installs too.
 
 ### Download

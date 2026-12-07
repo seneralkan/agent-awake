@@ -37,7 +37,8 @@ lipo -create "${binaries[@]}" -output "$APP/Contents/MacOS/AgentAwake"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
-plutil -replace CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
+# The build number must be dot-separated integers: 2.0.0-beta.1 → 2.0.0.
+plutil -replace CFBundleVersion -string "${VERSION%%-*}" "$APP/Contents/Info.plist"
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   codesign --force --sign - "$APP"
