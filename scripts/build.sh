@@ -26,7 +26,7 @@ ARCHS="${ARCHS:-arm64 x86_64}"
 
 binaries=()
 for arch in $ARCHS; do
-  swift build -c release --triple "$arch-apple-macosx13.0"
+  swift build -c release --triple "$arch-apple-macosx14.0"
   binaries+=(".build/$arch-apple-macosx/release/AgentAwake")
 done
 

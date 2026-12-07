@@ -1,4 +1,8 @@
-// Renders the app icon (night sky, crescent moon, glowing terminal prompt) into Resources/AppIcon.icns.
+// Renders the app icon into Resources/AppIcon.icns (1024px master: build/AppIcon-1024.png, copied to docs/icon.png).
+// The icon: a dim ink tile (the screen at night), the notch hanging from its top edge to the center line in
+// hardware black, and one amber cell in the notch's left part: an agent in your notch that needs you.
+// Flat solid colors only (ink ramp + the one amber), no gradient or glow; the only shadow is a neutral contact shadow.
+// Design notes: .claude/plans/v2/design.md section 14.
 // Usage: swift scripts/make-icon.swift   (run from the project root)
 import AppKit
 
@@ -10,70 +14,41 @@ func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255, alpha: a)
 }
-func gradient(_ colors: [CGColor]) -> CGGradient {
-    CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors as CFArray, locations: nil)!
-}
 
 // macOS icon grid: 824pt body centered on a 1024 canvas.
 let body = CGRect(x: 100, y: 100, width: 824, height: 824)
 let squircle = CGPath(roundedRect: body, cornerWidth: 186, cornerHeight: 186, transform: nil)
 
-// Drop shadow + background.
+// Tile + contact shadow.
 ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0x000000, 0.45))
-ctx.addPath(squircle); ctx.setFillColor(rgb(0x120F33)); ctx.fillPath()
+ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: rgb(0x000000, 0.35))
+ctx.addPath(squircle); ctx.setFillColor(rgb(0x262B38)); ctx.fillPath()
 ctx.restoreGState()
 
 ctx.saveGState()
 ctx.addPath(squircle); ctx.clip()
-ctx.drawLinearGradient(gradient([rgb(0x3A2380), rgb(0x1A1650), rgb(0x080B24)]),
-                       start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 
-// Stars.
-let stars: [(CGFloat, CGFloat, CGFloat)] = [
-    (230, 820, 7), (330, 720, 4), (180, 640, 5), (450, 860, 4), (820, 330, 5),
-    (760, 220, 4), (300, 480, 3), (880, 520, 3), (520, 760, 3), (640, 180, 3),
-]
-for (x, y, r) in stars {
-    ctx.setFillColor(rgb(0xFFFFFF, 0.85))
-    ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
-}
+// Notch: hangs from the tile's top edge to its center line, square shoulders (clipped by the tile's corner
+// curve, as a real notch sits in the screen's rounded corner), rounded bottom corners.
+let top: CGFloat = 924, notchW: CGFloat = 600, notchH: CGFloat = 412, bottomR: CGFloat = 160
+let l = 512 - notchW / 2, r = 512 + notchW / 2, b = top - notchH
+let notch = CGMutablePath()
+notch.move(to: CGPoint(x: l, y: top + 1))
+notch.addLine(to: CGPoint(x: l, y: b + bottomR))
+notch.addQuadCurve(to: CGPoint(x: l + bottomR, y: b), control: CGPoint(x: l, y: b))
+notch.addLine(to: CGPoint(x: r - bottomR, y: b))
+notch.addQuadCurve(to: CGPoint(x: r, y: b + bottomR), control: CGPoint(x: r, y: b))
+notch.addLine(to: CGPoint(x: r, y: top + 1))
+notch.closeSubpath()
+ctx.addPath(notch); ctx.setFillColor(rgb(0x000000)); ctx.fillPath()
 
-// Moon glow.
-let moonCenter = CGPoint(x: 640, y: 650), moonR: CGFloat = 190
-ctx.drawRadialGradient(gradient([rgb(0xFFC86B, 0.35), rgb(0xFFC86B, 0)]),
-                       startCenter: moonCenter, startRadius: moonR * 0.8,
-                       endCenter: moonCenter, endRadius: moonR * 1.9, options: [])
-
-// Crescent: moon disc minus an offset disc.
-ctx.saveGState()
-let moonRect = CGRect(x: moonCenter.x - moonR, y: moonCenter.y - moonR, width: moonR * 2, height: moonR * 2)
-ctx.addEllipse(in: moonRect); ctx.clip()
-ctx.addRect(body)
-ctx.addEllipse(in: moonRect.offsetBy(dx: -95, dy: 70).insetBy(dx: 8, dy: 8))
-ctx.clip(using: .evenOdd)
-ctx.drawLinearGradient(gradient([rgb(0xFFE7A8), rgb(0xFFB547)]),
-                       start: CGPoint(x: moonRect.minX, y: moonRect.maxY),
-                       end: CGPoint(x: moonRect.maxX, y: moonRect.minY), options: [])
-ctx.restoreGState()
-
-// Terminal prompt ">_" with glow — the agent that keeps working at night.
-ctx.saveGState()
-ctx.setShadow(offset: .zero, blur: 40, color: rgb(0x5CF2C2, 0.9))
-ctx.setStrokeColor(rgb(0x7CF7D0))
-ctx.setLineWidth(58); ctx.setLineCap(.round); ctx.setLineJoin(.round)
-ctx.move(to: CGPoint(x: 245, y: 430))
-ctx.addLine(to: CGPoint(x: 380, y: 330))
-ctx.addLine(to: CGPoint(x: 245, y: 230))
-ctx.strokePath()
-ctx.setFillColor(rgb(0x7CF7D0))
-ctx.addPath(CGPath(roundedRect: CGRect(x: 430, y: 202, width: 190, height: 56), cornerWidth: 28, cornerHeight: 28, transform: nil))
-ctx.fillPath()
-ctx.restoreGState()
-
-// Subtle top highlight.
-ctx.drawLinearGradient(gradient([rgb(0xFFFFFF, 0.10), rgb(0xFFFFFF, 0)]),
-                       start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 640), options: [])
+// The amber cell: the grid's cell shape (corner radius 25% of the side, like 6pt / 1.5), the same distance
+// from the notch's left side, top and bottom, i.e. where the collapsed notch draws its first cell.
+let side: CGFloat = 184
+let inset = (notchH - side) / 2
+let cell = CGRect(x: l + inset, y: top - notchH / 2 - side / 2, width: side, height: side)
+ctx.addPath(CGPath(roundedRect: cell, cornerWidth: side / 4, cornerHeight: side / 4, transform: nil))
+ctx.setFillColor(rgb(0xE0A84A)); ctx.fillPath()
 ctx.restoreGState()
 
 // Write iconset and convert.

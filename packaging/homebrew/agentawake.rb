@@ -4,7 +4,7 @@ cask "agentawake" do
 
   url "https://github.com/seneralkan/agent-awake/releases/download/v#{version}/AgentAwake-#{version}.zip"
   name "AgentAwake"
-  desc "Keeps the computer awake, even with the lid closed, while AI coding agents work"
+  desc "Shows AI coding agents in the notch and keeps the computer awake while they work"
   homepage "https://github.com/seneralkan/agent-awake"
 
   livecheck do
@@ -12,7 +12,7 @@ cask "agentawake" do
     strategy :github_latest
   end
 
-  depends_on macos: :ventura
+  depends_on macos: ">= :sonoma"
 
   app "AgentAwake.app"
 
