@@ -2,7 +2,7 @@
 
 All notable changes to AgentAwake are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - 2.0.0
+## [2.0.0] - 2026-12-08
 
 AgentAwake 2 puts your agents in the MacBook notch. Keeping the Mac awake with the lid closed stays the core.
 
@@ -89,7 +89,7 @@ AgentAwake 2 puts your agents in the MacBook notch. Keeping the Mac awake with t
 
 Initial release: a menu bar app that keeps the Mac awake, even with the lid closed, while an AI coding agent works, and gives sleep back when it's done. Battery floor, crash-safe ownership of the `disablesleep` setting, optional Claude Code hooks, 6 languages.
 
-[Unreleased]: https://github.com/seneralkan/agent-awake/compare/v1.1.1...HEAD
+[2.0.0]: https://github.com/seneralkan/agent-awake/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/seneralkan/agent-awake/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/seneralkan/agent-awake/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/seneralkan/agent-awake/compare/v1.0.2...v1.0.3

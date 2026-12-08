@@ -256,6 +256,7 @@
   }
   details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
   details > div { padding: 0 0 20px; color: var(--secondary); }
+  details pre { margin-top: 12px; }
 
   /* Closing */
   .closing { text-align: center; }
@@ -274,7 +275,7 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="icon.png" alt="" width="24" height="24">AgentAwake<span class="ver">2.0 beta</span></a>
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="24" height="24">AgentAwake<span class="ver">2.0</span></a>
     <ul>
       <li><a href="#notch">The notch</a></li>
       <li><a href="#desktop">Desktop</a></li>
@@ -313,10 +314,10 @@
         <h1>Your agents live in the notch<span>Close the lid, they keep working</span></h1>
         <p class="lede">AgentAwake shows what each AI coding agent is doing, which one needs you, and how much of your usage limit is left. While an agent works, your Mac stays awake, even with the lid closed. Works with Claude Code, Codex, Cursor, gemini, aider and opencode.</p>
         <div class="cmd">
-          <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake@beta</code>
-          <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
+          <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake</code>
+          <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
         </div>
-        <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">download the 2.0 beta zip</a></p>
+        <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">download the zip</a></p>
       </div>
       <div class="shot">
         <img src="notch-expanded.png" width="760" height="828" alt="The expanded notch: six agent sessions with their minute-by-minute activity strips, one needing approval in amber and one failed in red, a heatmap of the last 7 days, and Claude, Codex and Cursor usage limits.">
@@ -525,8 +526,8 @@
           <p class="text">Every release lists the SHA-256 of its zip in the release notes. Compare it with the file you downloaded.</p>
         </div>
         <div class="code">
-          <pre><code>shasum -a 256 AgentAwake-2.0.0-beta.2.zip</code></pre>
-          <button class="copy" type="button" data-copy="shasum -a 256 AgentAwake-2.0.0-beta.2.zip">Copy</button>
+          <pre><code>shasum -a 256 AgentAwake-2.0.0.zip</code></pre>
+          <button class="copy" type="button" data-copy="shasum -a 256 AgentAwake-2.0.0.zip">Copy</button>
         </div>
       </div>
     </div>
@@ -535,19 +536,17 @@
   <section id="install">
     <div class="narrow">
       <p class="kicker">Install</p>
-      <h2>Install the 2.0 beta</h2>
-      <p class="sub">The beta has its own Homebrew cask. The stable <code>agentawake</code> cask stays on 1.1.1 until 2.0 ships.</p>
+      <h2>Install in a minute</h2>
+      <p class="sub">One Homebrew command, one click to allow the first launch, two setup steps. Already on 1.x? <code>brew upgrade --cask agentawake</code> brings you to 2.0.</p>
 
       <div class="install">
         <div>
           <h3><span>01</span>Install</h3>
           <div class="code">
-            <pre><code><span class="c"># if 1.x is installed, remove it first</span>
-brew uninstall --cask agentawake
-brew install --cask seneralkan/tap/agentawake@beta</code></pre>
-            <button class="copy" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
+            <pre><code>brew install --cask seneralkan/tap/agentawake</code></pre>
+            <button class="copy" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
           </div>
-          <p class="note">Or download the zip from <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">the release page</a> and drag <code>AgentAwake.app</code> to Applications</p>
+          <p class="note">Or download the zip from <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">the release page</a> and drag <code>AgentAwake.app</code> to Applications</p>
         </div>
         <div>
           <h3><span>02</span>Allow the first launch</h3>
@@ -599,6 +598,11 @@ brew install --cask seneralkan/tap/agentawake@beta</code></pre>
         <div>No. There is no networking code in 2.0.</div>
       </details>
       <details>
+        <summary>The upgrade from 1.x stops with "not allowed to preserve the environment"</summary>
+        <div>The 1.x cask's uninstall step runs into AgentAwake's own sudo rule. Remove the rule and upgrade again; 2.0 asks you to set it up again on first launch:<pre><code>sudo rm /etc/sudoers.d/agentawake
+brew upgrade --cask agentawake</code></pre></div>
+      </details>
+      <details>
         <summary>Which languages does it speak?</summary>
         <div>English, Türkçe, 中文, हिन्दी, Español and العربية. It follows your macOS language and can be switched from the menu. In Arabic, the layout and the activity grid run right to left.</div>
       </details>
@@ -610,10 +614,10 @@ brew install --cask seneralkan/tap/agentawake@beta</code></pre>
       <h2>Close the lid, your agents keep working</h2>
       <p class="sub">Free, open source, and nothing leaves your Mac</p>
       <div class="cmd">
-        <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake@beta</code>
-        <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
+        <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake</code>
+        <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
       </div>
-      <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">download the 2.0 beta zip</a></p>
+      <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">download the zip</a></p>
     </div>
   </section>
 </main>

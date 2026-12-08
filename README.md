@@ -182,12 +182,16 @@ brew trust seneralkan/tap        # Homebrew 7+ asks you to trust third-party tap
 brew install --cask agentawake
 ```
 
-While 2.0 is in beta, `agentawake` still installs 1.1.1. To try the beta, install the separate beta cask (it replaces the stable one, so uninstall that first):
+#### Upgrading from 1.x
+
+`brew upgrade --cask agentawake` takes you to 2.0, which needs macOS 14 or later. If the upgrade stops with `sudo: sorry, you are not allowed to preserve the environment`, the 1.x cask's uninstall step ran into AgentAwake's own sudoers rule. Remove the rule and upgrade again. 2.0 asks you to set it up again on first launch:
 
 ```bash
-brew uninstall --cask agentawake           # if 1.x is installed
-brew install --cask agentawake@beta
+sudo rm /etc/sudoers.d/agentawake
+brew upgrade --cask agentawake
 ```
+
+If you tried the beta, switch to the stable cask: `brew uninstall --cask agentawake@beta && brew install --cask agentawake`.
 
 The first-launch note below applies to Homebrew installs too.
 
