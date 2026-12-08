@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentAwake</title>
+<meta name="description" content="Your AI coding agents in the MacBook notch. See what each one is doing, which one needs you and how much of your usage limit is left. Close the lid, they keep working. Free, open source, no network code.">
+<meta name="theme-color" content="#0B0D14">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AgentAwake: your agents live in the notch">
+<meta property="og:description" content="See what each AI coding agent is doing, which one needs you and how much of your limit is left. Close the lid, they keep working.">
+<meta property="og:url" content="https://seneralkan.github.io/agent-awake/">
+<meta property="og:image" content="https://seneralkan.github.io/agent-awake/notch-expanded.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  /* Tokens from the app (design.md): ink-tinted neutrals, one amber that only means "needs you". */
+  :root {
+    --page: #0B0D14;
+    --card: #11141C;
+    --raised: #1A1E28;
+    --stroke: rgba(238, 240, 245, 0.08);
+    --stroke-strong: rgba(238, 240, 245, 0.14);
+    --text: #EEF0F5;
+    --secondary: #A3A9B8;
+    --muted: #7A8296;
+    --accent: #E0A84A;
+    --danger: #E5484D;
+    --desk: #23272F;
+    --menubar: #1C1F26;
+    --c0: rgba(238, 240, 245, 0.12);
+    --c1: #434A5A;
+    --c2: #7A8296;
+    --c3: #B3B9C6;
+    --c4: #EEF0F5;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: var(--text); text-decoration-color: rgba(238, 240, 245, 0.3); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--text); }
+  b, strong { font-weight: 500; color: var(--text); }
+  code, pre { font-family: var(--mono); }
+  :not(pre) > code {
+    font-size: 0.875em;
+    background: var(--raised);
+    border: 1px solid var(--stroke);
+    border-radius: 6px;
+    padding: 0 6px;
+    color: var(--text);
+  }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+
+  .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+  .narrow { width: min(760px, 100% - 32px); margin-inline: auto; }
+
+  /* Nav */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 13, 20, 0.88);
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+    border-bottom: 1px solid var(--stroke);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 500; }
+  .brand img { width: 24px; height: 24px; }
+  .brand .ver { font: 12px var(--mono); color: var(--muted); margin-left: 4px; }
+  .nav ul { display: flex; gap: 24px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  .nav ul a { color: var(--secondary); text-decoration: none; font-size: 14px; transition: color 160ms var(--ease); }
+  .nav ul a:hover { color: var(--text); }
+  .nav .gh {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px;
+    color: var(--text); text-decoration: none; font-size: 14px; border: 1px solid var(--stroke-strong);
+    transition: background-color 160ms var(--ease);
+  }
+  .nav .gh:hover { background: var(--raised); }
+  .nav .gh svg { width: 16px; height: 16px; }
+  @media (max-width: 760px) { .nav ul { display: none; } .nav .gh { margin-left: auto; } }
+
+  /* The live notch: a strip of menu bar with the collapsed grid, drawn in the page itself */
+  .screen-edge { background: var(--menubar); border-bottom: 1px solid rgba(0, 0, 0, 0.4); }
+  .screen-edge .bar {
+    position: relative; height: 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    width: min(1120px, 100% - 32px); margin-inline: auto;
+    font-size: 13px; color: var(--secondary);
+  }
+  .screen-edge .menus { display: flex; gap: 16px; }
+  .screen-edge .menus b { font-weight: 500; }
+  .notch {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    height: 40px; width: 380px; background: #000;
+    border-radius: 0 0 16px 16px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .notch .left { display: flex; align-items: center; gap: 8px; color: var(--secondary); font: 12px var(--mono); }
+  .grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 8px); grid-auto-columns: 8px; gap: 3px; }
+  .grid i { border-radius: 2px; background: var(--c0); transition: background-color 240ms var(--ease); }
+  .ring { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .ring svg { width: 16px; height: 16px; transform: rotate(-90deg); }
+  .clock { font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) {
+    .screen-edge .menus, .screen-edge .clock { display: none; }
+    .notch { width: min(320px, 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) { .grid i { transition: none; } }
+
+  /* Hero */
+  .hero { padding: 72px 0 48px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; }
+  .hero .wrap > * { min-width: 0; }
+  @media (max-width: 960px) { .hero .wrap { grid-template-columns: 1fr; gap: 40px; } }
+  .eyebrow { font: 13px var(--mono); color: var(--muted); margin: 0 0 20px; }
+  h1 { font-size: clamp(36px, 5.2vw, 56px); line-height: 1.06; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 20px; text-wrap: balance; }
+  h1 span { display: block; color: var(--secondary); }
+  .lede { font-size: 18px; color: var(--secondary); max-width: 34em; margin: 0 0 32px; }
+
+  .cmd {
+    display: flex; align-items: center; gap: 12px; height: 48px;
+    background: var(--card); border: 1px solid var(--stroke-strong); border-radius: 12px;
+    padding: 0 4px 0 16px; max-width: 560px;
+  }
+  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 14px; color: var(--text); scrollbar-width: none; }
+  .cmd code::-webkit-scrollbar { display: none; }
+  .cmd code .p { color: var(--muted); user-select: none; }
+  .copy {
+    flex: none; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--stroke-strong);
+    background: var(--raised); color: var(--secondary); font: 500 13px var(--sans); cursor: pointer;
+    transition: color 160ms var(--ease), background-color 160ms var(--ease), transform 120ms var(--ease);
+  }
+  .copy:hover { color: var(--text); }
+  .copy:active { transform: scale(0.97); }
+  /* The primary action: off-white on ink. Amber stays reserved for "needs you". */
+  .copy.primary { height: 40px; padding: 0 16px; border: 0; background: var(--text); color: var(--page); }
+  .copy.primary:hover { background: #FFFFFF; color: var(--page); }
+  .alt { margin: 16px 0 0; font-size: 15px; color: var(--secondary); }
+
+  .shot { background: var(--desk); border: 1px solid var(--stroke); border-radius: 16px; overflow: hidden; }
+  .hero .shot { max-width: 520px; justify-self: center; }
+
+  /* Sections */
+  section { padding: 96px 0; border-top: 1px solid var(--stroke); }
+  .kicker { font: 13px var(--mono); color: var(--muted); margin: 0 0 12px; }
+  h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 500; margin: 0 0 16px; text-wrap: balance; }
+  h3 { font-size: 17px; line-height: 1.4; font-weight: 500; margin: 0 0 8px; }
+  .sub { color: var(--secondary); font-size: 17px; max-width: 40em; margin: 0 0 48px; }
+  p { margin: 0 0 12px; }
+  .text { color: var(--secondary); font-size: 15px; margin: 0; }
+
+  /* Cell key: one surface, one row per meaning */
+  .key { list-style: none; background: var(--card); border: 1px solid var(--stroke); border-radius: 16px; padding: 8px 24px; margin: 0; }
+  .key > li { display: grid; grid-template-columns: 72px 200px 1fr; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--stroke); }
+  .key > li:first-child { border-top: 0; }
+  .swatch { display: flex; gap: 4px; }
+  .swatch i { width: 16px; height: 16px; border-radius: 4px; background: var(--c0); }
+  @media (max-width: 640px) {
+    .key > li { grid-template-columns: 72px 1fr; row-gap: 4px; }
+    .key .text { grid-column: 2; }
+  }
+
+  /* States: each screenshot at its natural size (760pt), the caption beside it */
+  .states { display: grid; gap: 32px; margin-top: 64px; }
+  .state { margin: 0; display: grid; grid-template-columns: minmax(0, 760px) 1fr; gap: 32px; align-items: center; }
+  @media (max-width: 960px) { .state { grid-template-columns: 1fr; gap: 16px; } }
+  .state .shot { border-radius: 12px; }
+
+  /* Features: the one card grid on the page */
+  .cards { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-top: 64px; }
+  @media (max-width: 960px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--stroke); border-radius: 16px; padding: 24px; }
+  .glyph { display: block; width: 18px; height: 18px; color: var(--muted); margin-bottom: 16px; }
+
+  /* Steps: numbered, no boxes */
+  .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-bottom: 64px; }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; gap: 24px; } }
+  .steps > div { border-top: 1px solid var(--stroke-strong); padding-top: 20px; }
+  .steps > div::before {
+    counter-increment: step; content: counter(step, decimal-leading-zero);
+    display: block; font: 13px var(--mono); color: var(--muted); margin-bottom: 12px;
+  }
+
+  /* Tables */
+  .table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--stroke); border-radius: 16px; overflow: hidden; font-size: 15px; }
+  .table th, .table td { text-align: left; padding: 12px 20px; border-bottom: 1px solid var(--stroke); vertical-align: top; }
+  .table tr:last-child td { border-bottom: 0; }
+  .table th { font: 12px var(--mono); color: var(--muted); background: var(--raised); }
+  .table td { color: var(--secondary); }
+  .table td:first-child, .table .held { color: var(--text); }
+  .table-scroll { overflow-x: auto; border-radius: 16px; }
+  @media (max-width: 560px) { .table-scroll .table { min-width: 520px; } }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 960px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  /* Desktop widget: both sizes side by side on one desk, captions under each */
+  /* #262A33 is the wallpaper the renders are drawn on, so the images melt into the desk */
+  .desk { background: #262A33; border: 1px solid var(--stroke); border-radius: 16px; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: center; align-items: flex-start; }
+  .desk figure { margin: 0; flex: 0 1 auto; min-width: 0; }
+  .desk img { display: block; height: auto; max-width: 100%; }
+  @media (max-width: 640px) { .desk { padding: 8px; } }
+  .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; }
+  @media (max-width: 860px) { .sizes { grid-template-columns: 1fr; gap: 24px; } }
+  .sizes > div { border-top: 1px solid var(--stroke-strong); padding-top: 20px; min-width: 0; }
+
+  .split > *, .state > *, .states > *, .install > *, .cards > *, .steps > *, .trust > * { min-width: 0; }
+
+  pre {
+    margin: 0; background: var(--card); border: 1px solid var(--stroke); border-radius: 12px;
+    padding: 16px 20px; overflow-x: auto; font-size: 14px; line-height: 1.7; color: var(--text);
+  }
+  pre .c { color: var(--muted); }
+  .code { position: relative; }
+  .code pre { padding-right: 88px; }
+  .code .copy { position: absolute; top: 8px; right: 8px; }
+
+  /* Trust: a two-column list, icons in one column, hairlines between rows */
+  .trust { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  @media (max-width: 860px) { .trust { grid-template-columns: 1fr; } }
+  .trust > div { display: grid; grid-template-columns: 20px 1fr; gap: 16px; padding: 24px 0; border-top: 1px solid var(--stroke); }
+  .trust .glyph { margin: 3px 0 0; }
+  .verify { margin-top: 48px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; align-items: center; }
+  @media (max-width: 860px) { .verify { grid-template-columns: 1fr; gap: 16px; } }
+  .verify > * { min-width: 0; }
+
+  /* Install */
+  .install { display: grid; gap: 40px; }
+  .install h3 { display: flex; align-items: baseline; gap: 12px; }
+  .install h3 span { font: 13px var(--mono); color: var(--muted); }
+  .install p { color: var(--secondary); }
+  .note { border-left: 2px solid var(--stroke-strong); padding: 0 0 0 16px; color: var(--secondary); font-size: 15px; margin: 16px 0 0; }
+
+  /* FAQ */
+  details { border-bottom: 1px solid var(--stroke); }
+  details:first-of-type { border-top: 1px solid var(--stroke); }
+  summary { list-style: none; cursor: pointer; padding: 20px 32px 20px 0; position: relative; font-weight: 500; font-size: 17px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
+    border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg);
+    transition: transform 160ms var(--ease);
+  }
+  details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+  details > div { padding: 0 0 20px; color: var(--secondary); }
+  details pre { margin-top: 12px; }
+
+  /* Closing */
+  .closing { text-align: center; }
+  .closing .sub { margin-inline: auto; margin-bottom: 32px; }
+  .closing .cmd { margin: 0 auto; text-align: left; }
+
+  footer { border-top: 1px solid var(--stroke); padding: 40px 0 56px; color: var(--muted); font-size: 14px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; margin-bottom: 16px; }
+  footer .row a { color: var(--secondary); text-decoration: none; transition: color 160ms var(--ease); }
+  footer .row a:hover { color: var(--text); }
+  footer .row .brand { color: var(--text); }
+  footer p { margin: 0 0 8px; max-width: 60em; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="24" height="24">AgentAwake<span class="ver">2.0</span></a>
+    <ul>
+      <li><a href="#notch">The notch</a></li>
+      <li><a href="#desktop">Desktop</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#trust">Privacy</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="gh" href="https://github.com/seneralkan/agent-awake">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="screen-edge" aria-hidden="true">
+    <div class="bar">
+      <div class="menus"><b>Terminal</b><span>Shell</span><span>Edit</span><span>View</span></div>
+      <div class="notch">
+        <div class="left"><span>+2</span><div class="grid" id="live"></div></div>
+        <div class="ring">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="rgba(238,240,245,0.12)" stroke-width="2.5"/><circle id="arc" cx="8" cy="8" r="6" fill="none" stroke="#B3B9C6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="37.7" stroke-dashoffset="20"/></svg>
+          <span id="pct">47%</span>
+        </div>
+      </div>
+      <span class="clock" id="clock"></span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">macOS 14+ · free and open source</p>
+        <h1>Your agents live in the notch<span>Close the lid, they keep working</span></h1>
+        <p class="lede">AgentAwake shows what each AI coding agent is doing, which one needs you, and how much of your usage limit is left. While an agent works, your Mac stays awake, even with the lid closed. Works with Claude Code, Codex, Cursor, gemini, aider and opencode.</p>
+        <div class="cmd">
+          <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake</code>
+          <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
+        </div>
+        <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">download the zip</a></p>
+      </div>
+      <div class="shot">
+        <img src="notch-expanded.png" width="760" height="828" alt="The expanded notch: six agent sessions with their minute-by-minute activity strips, one needing approval in amber and one failed in red, a heatmap of the last 7 days, and Claude, Codex and Cursor usage limits.">
+      </div>
+    </div>
+  </div>
+
+  <section id="notch">
+    <div class="wrap">
+      <p class="kicker">The notch</p>
+      <h2>One row per agent, one cell per minute</h2>
+      <p class="sub">Each session gets a strip of cells. A cell gets brighter the more that agent did in that minute. Nothing loops or pulses: a cell changes only when a minute passes or the agent does something. When no agent is active, nothing is drawn.</p>
+
+      <ul class="key">
+        <li>
+          <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+          <b>Empty</b>
+          <span class="text">Not working in that minute</span>
+        </li>
+        <li>
+          <span class="swatch" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c1)"></i><i style="background:var(--c1)"></i></span>
+          <b>Dim</b>
+          <span class="text">Working quietly: thinking, streaming, a long tool call</span>
+        </li>
+        <li>
+          <span class="swatch" aria-hidden="true"><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i><i style="background:var(--c4)"></i></span>
+          <b>Brighter, up to white</b>
+          <span class="text">Busier: more prompts, tool calls and file writes in that minute</span>
+        </li>
+        <li>
+          <span class="swatch" aria-hidden="true"><i style="background:var(--accent)"></i><i style="background:var(--accent)"></i><i style="background:var(--accent)"></i></span>
+          <b>Amber</b>
+          <span class="text">Needs you: a permission prompt or a question. The only accent color, and it means only this</span>
+        </li>
+        <li>
+          <span class="swatch" aria-hidden="true"><i style="background:var(--c3)"></i><i style="background:var(--c1)"></i><i style="background:var(--danger)"></i></span>
+          <b>Red</b>
+          <span class="text">The session failed, or made no progress for 10 minutes</span>
+        </li>
+      </ul>
+
+      <div class="states">
+        <figure class="state">
+          <div class="shot"><img src="notch-collapsed.png" width="1520" height="112" loading="lazy" alt="The collapsed notch: a small grid of agent activity left of the notch and a usage ring on the right."></div>
+          <figcaption><h3>Collapsed</h3><p class="text">Up to three sessions and their last six minutes beside the notch, your fullest usage limit on the other side</p></figcaption>
+        </figure>
+        <figure class="state">
+          <div class="shot"><img src="notch-peek.png" width="1520" height="448" loading="lazy" alt="Peek: one row per session with a 12-minute strip, the session name, tool, state and duration."></div>
+          <figcaption><h3>Hover to peek</h3><p class="text">One row per session with its last 12 minutes, name, tool, state and duration</p></figcaption>
+        </figure>
+        <figure class="state">
+          <div class="shot"><img src="notch-needs-you.png" width="1520" height="216" loading="lazy" alt="A live activity in the notch: a session needs approval to run Bash."></div>
+          <figcaption><h3>Live activities</h3><p class="text">The notch opens for three seconds when a session needs you, finishes or fails, and when a usage limit reaches 80% or 95%</p></figcaption>
+        </figure>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><path d="M2.5 7h13M6 10.5h2.5"/></svg>
+          <h3>Click to expand</h3>
+          <p class="text">Every session, a heatmap of agent time per hour for the last 7 days, and your usage limits. Click a row to jump to its terminal or IDE.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="15" height="10" rx="1.5"/><path d="M6.5 16h5M9 13v3M6.5 5.5h5"/></svg>
+          <h3>No notch, a pill</h3>
+          <p class="text">On external displays and older Macs, a small pill under the menu bar shows the same grid. Drag it where you like, or keep AgentAwake in the menu bar only.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5a6.5 6.5 0 1 0 6.5 6.5"/><path d="M9 2.5V9h6.5"/></svg>
+          <h3>Usage limits, no sign-in</h3>
+          <p class="text">Claude's 5-hour and weekly windows, Codex's limits and Cursor's monthly spend, read from files those tools already keep on your Mac.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="desktop">
+    <div class="wrap">
+      <p class="kicker">The desktop widget</p>
+      <h2>The same live view, on your desktop</h2>
+      <p class="sub">Turn on Desktop widget in Settings and your agents sit on the desktop, under your windows, like a system widget. It updates as live as the notch, the minute a cell changes, and stops drawing while a window covers it. Off by default.</p>
+
+      <div class="desk">
+        <figure>
+          <img src="desktop-small.png" width="224" height="224" loading="lazy" alt="The Small desktop widget: one agent needs you, a minute grid of three sessions and the Codex weekly limit at 84%.">
+        </figure>
+        <figure>
+          <img src="desktop-medium.png" width="488" height="224" loading="lazy" alt="The Medium desktop widget: the status line with a usage ring, then three session rows with their activity strips, state and duration.">
+        </figure>
+      </div>
+
+      <div class="sizes">
+        <div><h3>Small</h3><p class="text">What needs you, a minute grid of your busiest sessions, and your fullest usage limit</p></div>
+        <div><h3>Medium</h3><p class="text">The session rows from Peek with their last 12 minutes. Click one to jump to its terminal or IDE</p></div>
+        <div><h3>Large</h3><p class="text">Everything the expanded notch shows: every session, the last 7 days and your usage limits</p></div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v14M2 9h14M9 2 7 4M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg>
+          <h3>Put it anywhere</h3>
+          <p class="text">Drag it and it snaps to an 8-point grid. It remembers its spot on each display.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="2"/><path d="M6 7h6M6 11h4"/></svg>
+          <h3>Right-click for more</h3>
+          <p class="text">Switch between Small, Medium and Large, open Settings, or hide it.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 9S4 4 9 4s7.5 5 7.5 5-2.5 5-7.5 5-7.5-5-7.5-5Z"/><path d="M2.5 15.5l13-13"/></svg>
+          <h3>Costs nothing when covered</h3>
+          <p class="text">While a window covers it, the widget skips its minute ticks. It catches up the moment you see it again.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>It knows when an agent is working, not just open</h2>
+      <p class="sub">You start a long Claude Code run, close the lid and walk away. macOS sleeps, the agent freezes mid-task, and you come back to nothing. <code>caffeinate</code> and keep-awake toggles only stop idle sleep, and closing the lid sleeps the Mac anyway. Only <code>pmset disablesleep</code> covers the lid, and you have to remember to turn it off.</p>
+
+      <div class="steps">
+        <div>
+          <h3>Follows each session</h3>
+          <p class="text">Claude Code hooks and session files, Codex rollouts, Cursor's session files and the process table give every session a state: working, needs you, done or failed.</p>
+        </div>
+        <div>
+          <h3>Holds sleep only while work happens</h3>
+          <p class="text">While an agent is working, AgentAwake turns on <code>disablesleep</code>. A session waiting for you doesn't count, since it can't continue until you answer.</p>
+        </div>
+        <div>
+          <h3>Gives sleep back</h3>
+          <p class="text">60 seconds after the last agent stops, sleep comes back. Below your battery floor (10, 20 or 30%), sleep is allowed again even mid-run.</p>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Situation</th><th>Sleep</th></tr></thead>
+            <tbody>
+              <tr><td>A Claude Code, Codex or Cursor agent is working</td><td class="held">Blocked, the lid can close</td></tr>
+              <tr><td>A <code>gemini</code>, <code>aider</code> or <code>opencode</code> process is running</td><td class="held">Blocked</td></tr>
+              <tr><td>A session needs you</td><td>Normal, shown in amber</td></tr>
+              <tr><td>A turn just finished, or no agents</td><td>Normal, after 60 s</td></tr>
+              <tr><td>On battery below your floor</td><td>Normal, this always wins</td></tr>
+              <tr><td>A session silent for 3 hours</td><td>Normal, it stops counting</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="table-scroll">
+            <table class="table">
+              <thead><tr><th>Usage</th><th>Windows</th><th>Read from</th></tr></thead>
+              <tbody>
+                <tr><td>Claude</td><td>5 hours, 7 days</td><td>Claude Code's cached usage in <code>~/.claude.json</code></td></tr>
+                <tr><td>Codex</td><td>5 hours, weekly</td><td><code>rate_limits</code> in its session files</td></tr>
+                <tr><td>Cursor</td><td>Billing month, in dollars</td><td>The spend Cursor caches in its settings database</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Each tool refreshes its own numbers. AgentAwake only reads what is already there and shows how old it is.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="trust">
+    <div class="wrap">
+      <p class="kicker">Privacy and safety</p>
+      <h2>Local, narrow, reversible</h2>
+      <p class="sub">An app that watches your coding agents and runs a root command should be easy to check. Here is what AgentAwake does and doesn't do, and how to verify it.</p>
+
+      <div class="trust">
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M2.5 9h13M9 2.5c-2 2.2-2 10.8 0 13M9 2.5c2 2.2 2 10.8 0 13"/><path d="M3.5 3.5l11 11"/></svg>
+          <div><h3>No network code</h3><p class="text">No telemetry, no analytics, no update checks, no sign-in. Check it with LuLu, Little Snitch or <code>nettop -p $(pgrep -x AgentAwake)</code>.</p></div>
+        </div>
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="11" height="7.5" rx="1.5"/><path d="M6 8V5.5a3 3 0 0 1 6 0V8"/></svg>
+          <div><h3>One narrow sudo rule</h3><p class="text">Set up once with your password and checked with <code>visudo</code>. It allows exactly <code>pmset -a disablesleep 0</code> and <code>1</code>, nothing else.</p></div>
+        </div>
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 9s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z"/><circle cx="9" cy="9" r="2.2"/></svg>
+          <div><h3>Reads only what it needs</h3><p class="text">Cursor's database is opened read-only, two keys only, never its login tokens. Claude's <code>*.key</code> files are never read. Every path is listed in the README.</p></div>
+        </div>
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h7l3 3v10H4z"/><path d="M6.5 9h5M6.5 12h3"/></svg>
+          <div><h3>Hooks record metadata only</h3><p class="text">One line per event: time, event name, folder, tool name. Never your prompt, a tool's input or output, or Claude's replies. Tests check this.</p></div>
+        </div>
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a6 6 0 1 0 1.8-4.3"/><path d="M3 2.5v3h3"/></svg>
+          <div><h3>Always gives sleep back</h3><p class="text">It only reverts a setting it made itself, remembers that across a crash and restores sleep on quit. <code>brew uninstall</code> removes the rule and the hooks.</p></div>
+        </div>
+        <div>
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5 2.5 9 6 13M12 5l3.5 4-3.5 4M10 3.5l-2 11"/></svg>
+          <div><h3>Open source, MIT</h3><p class="text">Pure Swift and SwiftUI with no dependencies. 180 tests run against fakes, never your real <code>pmset</code>, hooks or agents.</p></div>
+        </div>
+      </div>
+
+      <div class="verify">
+        <div>
+          <h3>Verify a download</h3>
+          <p class="text">Every release lists the SHA-256 of its zip in the release notes. Compare it with the file you downloaded.</p>
+        </div>
+        <div class="code">
+          <pre><code>shasum -a 256 AgentAwake-2.0.0.zip</code></pre>
+          <button class="copy" type="button" data-copy="shasum -a 256 AgentAwake-2.0.0.zip">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="narrow">
+      <p class="kicker">Install</p>
+      <h2>Install in a minute</h2>
+      <p class="sub">One Homebrew command, one click to allow the first launch, two setup steps. Already on 1.x? <code>brew upgrade --cask agentawake</code> brings you to 2.0.</p>
+
+      <div class="install">
+        <div>
+          <h3><span>01</span>Install</h3>
+          <div class="code">
+            <pre><code>brew install --cask seneralkan/tap/agentawake</code></pre>
+            <button class="copy" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
+          </div>
+          <p class="note">Or download the zip from <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">the release page</a> and drag <code>AgentAwake.app</code> to Applications</p>
+        </div>
+        <div>
+          <h3><span>02</span>Allow the first launch</h3>
+          <p>Releases aren't notarized yet, so macOS blocks the first launch. Click <b>Open Anyway</b> in System Settings → Privacy &amp; Security, or run:</p>
+          <div class="code">
+            <pre><code>xattr -dr com.apple.quarantine /Applications/AgentAwake.app</code></pre>
+            <button class="copy" type="button" data-copy="xattr -dr com.apple.quarantine /Applications/AgentAwake.app">Copy</button>
+          </div>
+        </div>
+        <div>
+          <h3><span>03</span>Two setup steps</h3>
+          <p>Click the moon in the menu bar. <b>Allow sleep control</b> asks for your password once and installs the sudo rule. <b>Claude Code hooks</b> lets the notch show Needs approval, Done and Failed. Turn on <b>Launch at login</b> and forget about it.</p>
+        </div>
+      </div>
+      <p class="note" style="margin-top:40px">On macOS 13? Use <a href="https://github.com/seneralkan/agent-awake/releases/tag/v1.1.1">1.1.1</a>, which keeps the Mac awake the same way, without the notch.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="narrow">
+      <p class="kicker">FAQ</p>
+      <h2>Questions</h2>
+      <details>
+        <summary>Is it safe to leave a MacBook working with the lid closed?</summary>
+        <div>Mostly a question of heat and battery. A Mac working with the lid closed inside a bag gets hot, so leave it on a desk, ideally plugged in. The battery floor re-enables sleep, but a heavy run can use a lot of battery before it kicks in. Try it once before trusting it with an overnight run.</div>
+      </details>
+      <details>
+        <summary>Why not just use caffeinate or Amphetamine?</summary>
+        <div>They prevent idle sleep, which is a different thing. Closing the lid puts the Mac to sleep regardless of power assertions. <code>disablesleep</code> is the switch that covers the lid, and AgentAwake turns it on only while an agent works.</div>
+      </details>
+      <details>
+        <summary>Does disablesleep affect anything else?</summary>
+        <div>Yes, it is system-wide: while it's on, the Mac won't sleep for any reason, including Apple menu → Sleep. The display still turns off and the screen still locks.</div>
+      </details>
+      <details>
+        <summary>Is the desktop widget a real macOS widget?</summary>
+        <div>No. AgentAwake draws it itself, on the desktop layer under your windows. A WidgetKit widget can't update live (macOS refreshes widgets on a budget) and sharing data with one needs a paid Apple Developer signing identity. You turn it on from AgentAwake's Settings, not the Edit Widgets gallery.</div>
+      </details>
+      <details>
+        <summary>Does it slow down Claude Code?</summary>
+        <div>No. The hooks are <code>async</code>, so Claude Code doesn't wait for them, and each one appends a single line to a file.</div>
+      </details>
+      <details>
+        <summary>Why is my Claude usage a few minutes old?</summary>
+        <div>AgentAwake shows the figures Claude Code last cached on your Mac, with their age. It doesn't ask Anthropic's servers itself, so it's only as fresh as Claude Code's last check.</div>
+      </details>
+      <details>
+        <summary>Does it send anything anywhere?</summary>
+        <div>No. There is no networking code in 2.0.</div>
+      </details>
+      <details>
+        <summary>The upgrade from 1.x stops with "not allowed to preserve the environment"</summary>
+        <div>The 1.x cask's uninstall step runs into AgentAwake's own sudo rule. Remove the rule and upgrade again; 2.0 asks you to set it up again on first launch:<pre><code>sudo rm /etc/sudoers.d/agentawake
+brew upgrade --cask agentawake</code></pre></div>
+      </details>
+      <details>
+        <summary>Which languages does it speak?</summary>
+        <div>English, Türkçe, 中文, हिन्दी, Español and العربية. It follows your macOS language and can be switched from the menu. In Arabic, the layout and the activity grid run right to left.</div>
+      </details>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="narrow">
+      <h2>Close the lid, your agents keep working</h2>
+      <p class="sub">Free, open source, and nothing leaves your Mac</p>
+      <div class="cmd">
+        <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake</code>
+        <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake">Copy</button>
+      </div>
+      <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0">download the zip</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a class="brand" href="#top"><img src="icon.png" alt="" width="24" height="24">AgentAwake</a>
+      <a href="https://github.com/seneralkan/agent-awake">GitHub</a>
+      <a href="https://github.com/seneralkan/agent-awake/releases">Releases</a>
+      <a href="https://github.com/seneralkan/agent-awake/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/seneralkan/agent-awake/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://github.com/seneralkan/agent-awake/issues">Issues</a>
+    </div>
+    <p>Open source under the MIT license. The visual design follows the unslop method by Damir Sokolovsky, CC BY 4.0.</p>
+    <p>Not affiliated with Apple, Anthropic, OpenAI or Anysphere. Mac and MacBook are trademarks of Apple Inc.; Claude Code, Codex and Cursor are trademarks of their owners.</p>
+  </div>
+</footer>
+
+<script>
+  // Copy buttons.
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var text = button.getAttribute('data-copy');
+      var done = function () {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = 'Copy'; }, 1600);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      } else {
+        var area = document.createElement('textarea');
+        area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+        document.body.appendChild(area); area.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        area.remove();
+      }
+    });
+  });
+
+  // The live notch grid: 3 sessions x 6 minutes, oldest to newest. Here a "minute" passes every 2.4 seconds.
+  // Row 2 waits for you for a while (amber), then gets an answer. Static with Reduce Motion or in a hidden tab.
+  (function () {
+    var grid = document.getElementById('live');
+    var colors = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];
+    var rows = 3, cols = 6;
+    var data = [
+      [2, 3, 3, 4, 3, 4],
+      [3, 2, 1, 'a', 'a', 'a'],
+      [0, 1, 1, 2, 2, 3]
+    ];
+    var cells = [];
+    for (var c = 0; c < cols; c++) {
+      for (var r = 0; r < rows; r++) {
+        var i = document.createElement('i');
+        grid.appendChild(i);
+        cells.push(i);
+      }
+    }
+    function paint() {
+      for (var c = 0; c < cols; c++) {
+        for (var r = 0; r < rows; r++) {
+          var v = data[r][c];
+          cells[c * rows + r].style.backgroundColor = v === 'a' ? 'var(--accent)' : colors[v];
+        }
+      }
+    }
+    var tick = 0;
+    function next() {
+      tick++;
+      var busy = [2, 3, 4, 3, 4, 2][tick % 6];
+      var warm = Math.min(4, 1 + (tick % 5));
+      var waiting = (tick % 12) < 7 ? 'a' : [3, 2, 4, 3, 1][tick % 5];
+      [busy, waiting, warm].forEach(function (v, r) { data[r].shift(); data[r].push(v); });
+      var pct = 47 + (tick % 10);
+      document.getElementById('pct').textContent = pct + '%';
+      document.getElementById('arc').setAttribute('stroke-dashoffset', (37.7 * (1 - pct / 100)).toFixed(2));
+      paint();
+    }
+    function clock() {
+      var now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) +
+        ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+    paint();
+    clock();
+    setInterval(clock, 30000);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var timer = null;
+    function run() {
+      clearInterval(timer);
+      timer = null;
+      if (!reduce.matches && !document.hidden) timer = setInterval(next, 2400);
+    }
+    document.addEventListener('visibilitychange', run);
+    if (reduce.addEventListener) reduce.addEventListener('change', run);
+    run();
+  })();
+</script>
+</body>
+</html>

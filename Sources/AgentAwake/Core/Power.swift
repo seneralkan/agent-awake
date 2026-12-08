@@ -1,5 +1,5 @@
 import AppKit
-import Darwin
+import IOKit
 import IOKit.ps
 
 /// Wraps `pmset disablesleep`, which is the only switch that also keeps the Mac awake with the lid closed.
@@ -51,45 +51,43 @@ enum Pmset {
     }
 }
 
-enum ProcessScanner {
-    /// Counts running processes whose exact name is in `names` (case-sensitive, so the "Claude" desktop app is not counted).
-    ///
-    /// Also resolves versioned installs from the executable path:
-    /// - `…/<tool>/versions/<ver>` (Claude Code) → `<tool>`
-    /// - `…/<tool>/versions/<ver>/node` (Cursor `cursor-agent`) → `<tool>`
-    static func count(names: Set<String>) -> [String: Int] {
-        let capacity = Int(proc_listallpids(nil, 0)) + 64
-        var pids = [pid_t](repeating: 0, count: capacity)
-        let n = Int(proc_listallpids(&pids, Int32(capacity * MemoryLayout<pid_t>.size)))
-        var result: [String: Int] = [:]
-        var buf = [CChar](repeating: 0, count: 256)
-        var pathBuf = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
-        for pid in pids.prefix(max(n, 0)) where pid > 0 {
-            guard proc_name(pid, &buf, UInt32(buf.count)) > 0 else { continue }
-            var name = String(cString: buf)
-            if !names.contains(name) {
-                guard proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count)) > 0,
-                      let resolved = toolName(fromPath: String(cString: pathBuf)),
-                      names.contains(resolved) else { continue }
-                name = resolved
-            }
-            result[name, default: 0] += 1
-        }
-        return result
-    }
+struct BatteryStatus: Equatable {
+    var onBattery: Bool
+    var percent: Int
+}
 
-    /// Derives the agent tool name from a versioned install path, or `nil` if it doesn't match.
-    static func toolName(fromPath path: String) -> String? {
-        let parts = path.split(separator: "/")
-        // `…/<tool>/versions/<ver>`
-        if parts.count >= 3, parts[parts.count - 2] == "versions" {
-            return String(parts[parts.count - 3])
-        }
-        // `…/<tool>/versions/<ver>/node` (and similar helpers inside the version dir)
-        if parts.count >= 4, parts[parts.count - 3] == "versions" {
-            return String(parts[parts.count - 4])
-        }
-        return nil
+/// Everything `SleepGuard` needs from the machine, behind one seam so tests never run `pmset` or read the battery.
+protocol PowerSystem {
+    func isSleepDisabled() -> Bool
+    func setSleepDisabled(_ disabled: Bool) -> Bool
+    func hasPermission() -> Bool
+    /// Returns an error message on failure.
+    func installPermission() -> String?
+    func battery() -> BatteryStatus
+    /// Whether the lid is closed; `nil` when it can't be read (desktop Macs).
+    func lidClosed() -> Bool?
+}
+
+struct LivePowerSystem: PowerSystem {
+    func isSleepDisabled() -> Bool { Pmset.isSleepDisabled() }
+    func setSleepDisabled(_ disabled: Bool) -> Bool { Pmset.setSleepDisabled(disabled) }
+    func hasPermission() -> Bool { Pmset.hasPermission() }
+    func installPermission() -> String? { Pmset.installPermission() }
+    func battery() -> BatteryStatus {
+        let s = Battery.status()
+        return BatteryStatus(onBattery: s.onBattery, percent: s.percent)
+    }
+    func lidClosed() -> Bool? { Clamshell.isClosed() }
+}
+
+/// `AppleClamshellState` on `IOPMrootDomain` (phase-0-spike.md §7).
+enum Clamshell {
+    static func isClosed() -> Bool? {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return nil }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Bool
     }
 }
 

@@ -1,4 +1,6 @@
 # Push a tag like v1.0.0 to build a universal app and attach it to a GitHub release.
+# A tag with a suffix (v2.0.0-beta.1) is published as a prerelease and goes to the agentawake@beta cask, so the
+# stable cask and GitHub's "latest" release stay where they are.
 # Signing + notarization run only when the Apple secrets below are configured; otherwise the zip is ad-hoc signed.
 #
 # Repository secrets (optional):
@@ -7,7 +9,8 @@
 #   SIGN_IDENTITY              e.g. "Developer ID Application: Your Name (TEAMID)"
 #   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD   for notarytool (app-specific password)
 #   HOMEBREW_TAP_DEPLOY_KEY    private SSH key whose public half is a write deploy key on <owner>/homebrew-tap;
-#                              when set, the cask is bumped to the new version automatically
+#                              when set, the cask (agentawake, or agentawake@beta for a prerelease) is bumped
+#                              to the new version automatically
 name: Release
 
 on:
@@ -58,7 +61,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA=$(grep 'AgentAwake-' release.log | tail -1 | awk '{print $1}')
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --generate-notes \
+          PRERELEASE=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --generate-notes "${PRERELEASE[@]}" \
             --notes "SHA-256: \`$SHA\`"
 
       - name: Update Homebrew tap
@@ -72,10 +77,12 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git clone "git@github.com:${{ github.repository_owner }}/homebrew-tap.git" "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
-          ./bump.sh "${GITHUB_REF_NAME#v}"
+          CASK=agentawake
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then CASK=agentawake@beta; fi
+          ./bump.sh "${GITHUB_REF_NAME#v}" "$CASK"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet; then echo "Tap already up to date"; exit 0; fi
-          git commit -am "agentawake ${GITHUB_REF_NAME#v}"
+          git commit -am "$CASK ${GITHUB_REF_NAME#v}"
           git push
           rm -f "$KEY"

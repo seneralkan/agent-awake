@@ -26,7 +26,7 @@ ARCHS="${ARCHS:-arm64 x86_64}"
 
 binaries=()
 for arch in $ARCHS; do
-  swift build -c release --triple "$arch-apple-macosx13.0"
+  swift build -c release --triple "$arch-apple-macosx14.0"
   binaries+=(".build/$arch-apple-macosx/release/AgentAwake")
 done
 
@@ -37,7 +37,8 @@ lipo -create "${binaries[@]}" -output "$APP/Contents/MacOS/AgentAwake"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
-plutil -replace CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
+# The build number must be dot-separated integers: 2.0.0-beta.1 → 2.0.0.
+plutil -replace CFBundleVersion -string "${VERSION%%-*}" "$APP/Contents/Info.plist"
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   codesign --force --sign - "$APP"

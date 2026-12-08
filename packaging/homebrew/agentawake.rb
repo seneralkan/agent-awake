@@ -4,7 +4,7 @@ cask "agentawake" do
 
   url "https://github.com/seneralkan/agent-awake/releases/download/v#{version}/AgentAwake-#{version}.zip"
   name "AgentAwake"
-  desc "Keeps the computer awake, even with the lid closed, while AI coding agents work"
+  desc "Shows AI coding agents in the notch and keeps the computer awake while they work"
   homepage "https://github.com/seneralkan/agent-awake"
 
   livecheck do
@@ -12,7 +12,7 @@ cask "agentawake" do
     strategy :github_latest
   end
 
-  depends_on macos: :ventura
+  depends_on macos: :sonoma
 
   app "AgentAwake.app"
 
@@ -21,10 +21,12 @@ cask "agentawake" do
               args:       ["--uninstall-hooks"],
             },
             quit:         "com.jarvis.AgentAwake",
+            # Through the app's own sudoers rule, which allows exactly this command without a password. Homebrew's
+            # `sudo: true` runs `sudo -E`, and that rule refuses -E ("not allowed to preserve the environment").
             script:       {
-              executable: "/usr/bin/pmset",
-              args:       ["-a", "disablesleep", "0"],
-              sudo:       true,
+              executable:   "/usr/bin/sudo",
+              args:         ["-n", "/usr/bin/pmset", "-a", "disablesleep", "0"],
+              must_succeed: false,
             },
             delete:       "/etc/sudoers.d/agentawake"
 

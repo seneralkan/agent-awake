@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentAwake notch grid</title>
+<!-- Static mockup for .claude/plans/v2/design.md (activity grid). Dark only: the notch is always hardware black.
+     Direction and tokens follow unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. -->
+<style>
+  :root {
+    --notch: #000000;
+    --deepest: #07080d;
+    --page: #0b0d14;
+    --card: #11141c;
+    --raised: #1a1e28;
+    --hair: rgba(238, 240, 245, 0.08);
+    --track: rgba(238, 240, 245, 0.12);
+    --text: #eef0f5;
+    --secondary: #a3a9b8;
+    --muted: #7a8296;
+    --accent: #e0a84a;           /* amber means you */
+    --danger: #e5484d;
+    /* Cell ramp: ink only, on #000. c0 is the track token */
+    --c0: rgba(238, 240, 245, 0.12);
+    --c1: #434a5a;
+    --c2: #7a8296;
+    --c3: #b3b9c6;
+    --c4: #eef0f5;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--deepest); color: var(--text); font: 13px/20px var(--sans); padding: 32px; width: 1808px; }
+  header { margin-bottom: 32px; }
+  header h1 { font-size: 16px; font-weight: 500; line-height: 24px; }
+  header p { color: var(--muted); font-size: 12px; }
+  .cols { display: flex; gap: 32px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 32px; width: 560px; }
+  figcaption { margin-bottom: 12px; }
+  figcaption b { font-weight: 500; font-size: 13px; display: block; }
+  figcaption span { color: var(--muted); font-size: 12px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .tag { font: 11px/16px var(--mono); color: var(--muted); margin: 0 0 4px; }
+
+  /* A slice of the top of a MacBook screen */
+  .screen { position: relative; width: 560px; background: #262a33; border-radius: 12px; overflow: hidden; }
+  .menubar { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+             background: rgba(16, 18, 24, 0.55); color: rgba(238, 240, 245, 0.78); font-size: 13px; }
+  .menubar.short { height: 24px; }
+  .menubar .l span { margin-inline-end: 16px; }
+  .menubar .l span:first-child { font-weight: 500; }
+  .menubar .r { font-variant-numeric: tabular-nums; }
+
+  /* The shape: SVG path under absolutely placed content */
+  .shape { position: absolute; top: 0; }
+  .shape > svg { position: absolute; inset: 0; overflow: visible; }
+  .shape > svg path { fill: var(--notch); }
+  .shape .content { position: relative; }
+
+  /* Band: wing 68 · notch 200 · wing 68, centered on the notch in every state */
+  .band { width: 336px; height: 32px; margin: 0 auto; display: grid; grid-template-columns: 68px 1fr 68px; }
+  .wing { display: flex; align-items: center; }
+  .wing.agents { justify-content: flex-end; padding-inline: 12px 8px; }   /* live column hugs the notch */
+  .wing.usage { justify-content: flex-end; padding-inline: 8px 12px; gap: 4px; }
+  .more { font: 11px/16px var(--mono); color: var(--secondary); margin-inline-end: 4px; min-width: 14px; text-align: end; }
+  .more.you { color: var(--accent); }
+
+  /* Cells */
+  .grid { display: flex; flex-direction: column; gap: 2px; }
+  .strip { display: flex; gap: 2px; flex: none; }
+  .k { width: 6px; height: 6px; border-radius: 1.5px; flex: none; }
+  .k0 { background: var(--c0); } .k1 { background: var(--c1); } .k2 { background: var(--c2); }
+  .k3 { background: var(--c3); } .k4 { background: var(--c4); }
+  .ka { background: var(--accent); } .kr { background: var(--danger); } .kn { background: transparent; }
+  .dim { opacity: 0.4; }
+
+  /* Usage ring + figure */
+  .ring { width: 14px; height: 14px; transform: rotate(-90deg); flex: none; }
+  .ring circle { fill: none; stroke-width: 2; }
+  .ring .t { stroke: var(--track); }
+  .ring .v { stroke: var(--secondary); stroke-linecap: round; }
+  .fig { font: 11px/16px var(--mono); color: var(--secondary); font-variant-numeric: tabular-nums; }
+
+  /* Session rows: strip 12 · 12 · title · 8 · tool · state · 8 · duration */
+  .list { padding: 4px 8px 12px; }
+  .row { height: 32px; display: flex; align-items: center; padding: 0 8px; border-radius: 12px; }
+  .row.hover { background: var(--raised); }
+  .row .strip { margin-inline-end: 12px; }
+  .row .title { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 128px; }
+  .row .tool { font: 11px/16px var(--mono); color: var(--muted); flex: 1; white-space: nowrap; margin-inline-start: 8px; }
+  .row .state { font-size: 12px; color: var(--secondary); white-space: nowrap; }
+  .row .state.you { color: var(--accent); }
+  .row .state.bad { color: var(--danger); }
+  .row .dur { font: 11px/16px var(--mono); color: var(--muted); width: 48px; margin-inline-start: 8px; text-align: end;
+              font-variant-numeric: tabular-nums; }
+
+  /* Expanded */
+  .label { font-size: 11px; font-weight: 500; color: var(--muted); height: 24px; display: flex; align-items: flex-end;
+           justify-content: space-between; padding: 0 16px 4px; }
+  .label small { font: 400 11px/16px var(--mono); }
+  .cardbox { margin: 0 16px; background: var(--card); border: 1px solid var(--hair); border-radius: 12px; }
+  .week { padding: 12px; }
+  .week .axis, .week .day { display: grid; grid-template-columns: 40px repeat(24, 10px); column-gap: 4px; }
+  .week .axis { height: 16px; font: 11px/16px var(--mono); color: var(--muted); margin-bottom: 4px; }
+  .week .axis span { grid-row: 1; white-space: nowrap; }
+  .week .day { height: 10px; margin-bottom: 4px; align-items: center; }
+  .week .day b { font: 400 11px/10px var(--sans); color: var(--muted); }
+  .week .day b.now { color: var(--secondary); }
+  .week .day i { width: 10px; height: 10px; border-radius: 2.5px; }
+  .week .foot { margin-top: 8px; height: 16px; display: flex; align-items: center; justify-content: space-between;
+                font-size: 12px; color: var(--secondary); }
+  .legend { display: flex; align-items: center; gap: 4px; font: 11px/16px var(--mono); color: var(--muted); }
+  .legend i { width: 10px; height: 10px; border-radius: 2.5px; }
+  .legend span:first-child { margin-inline-end: 4px; } .legend span:last-child { margin-inline-start: 4px; }
+  .prov { padding: 12px; }
+  .prov + .prov { border-top: 1px solid var(--hair); }
+  .prov h3 { font-size: 13px; font-weight: 500; line-height: 20px; margin-bottom: 4px; }
+  .prov h3 small { font: 11px var(--mono); color: var(--muted); margin-inline-start: 8px; font-weight: 400; }
+  .win { height: 24px; display: grid; grid-template-columns: 28px 1fr 40px 132px; align-items: center; gap: 8px; }
+  .win .wk { font: 11px var(--mono); color: var(--muted); }
+  .bar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+  .bar b { display: block; height: 100%; border-radius: 2px; background: var(--secondary); }
+  .bar b.warn { background: var(--accent); }
+  .win .p { font: 500 12px var(--mono); color: var(--text); text-align: end; font-variant-numeric: tabular-nums; }
+  .win .reset { font: 11px var(--mono); color: var(--muted); text-align: end; font-variant-numeric: tabular-nums; }
+  .awake { margin-top: 16px; height: 44px; border-top: 1px solid var(--hair); display: flex; align-items: center; gap: 8px;
+           padding: 0 16px; }
+  .cellmark { width: 8px; height: 8px; border-radius: 2px; background: var(--text); flex: none; }
+  .awake p { font-size: 12px; color: var(--secondary); flex: 1; white-space: nowrap; }
+  .ghost { font: 500 12px var(--sans); color: var(--secondary); height: 24px; padding: 0 10px; border-radius: 8px;
+           border: 1px solid var(--hair); display: inline-flex; align-items: center; }
+
+  /* Live activity: leading slot 94 (strip or usage bar) · 12 · two lines · tool */
+  .activity { padding: 4px 16px 12px; height: 52px; display: flex; align-items: center; }
+  .activity .slot { width: 94px; flex: none; margin-inline-end: 12px; display: flex; align-items: center; }
+  .activity .slot .bar { width: 94px; }
+  .activity .txt { flex: 1; }
+  .activity .t1 { color: var(--text); font-weight: 500; line-height: 16px; }
+  .activity .t2 { font-size: 12px; line-height: 16px; margin-top: 2px; color: var(--secondary); }
+  .activity .t2.you { color: var(--accent); }
+
+  /* Pill (screens without a notch) */
+  .pill { position: absolute; left: 50%; transform: translateX(-50%); height: 28px; border-radius: 14px;
+          background: var(--notch); border: 1px solid rgba(238, 240, 245, 0.10);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); display: flex; align-items: center; padding: 0 12px; }
+  .pill .sep { width: 1px; height: 12px; background: var(--hair); margin: 0 8px; }
+  .pill .ring { margin-inline-end: 4px; }
+
+  /* Legend sheet */
+  .sheet { background: var(--notch); border-radius: 12px; padding: 16px; }
+  .scale { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .scale > div { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .scale .big { width: 24px; height: 24px; border-radius: 6px; }
+  .scale .k { margin-top: 4px; }
+  .scale span { font-size: 12px; line-height: 16px; color: var(--secondary); }
+  .scale small { font: 11px/16px var(--mono); color: var(--muted); }
+  .read { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .read .strip.x3 { gap: 6px; }
+  .read .strip.x3 .k { width: 18px; height: 18px; border-radius: 4.5px; }
+  .read .ends { display: flex; justify-content: space-between; width: 282px; font: 11px/16px var(--mono); color: var(--muted);
+                margin-top: 4px; }
+  .read p { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  [dir="rtl"] .ring { transform: rotate(-90deg) scaleY(-1); }  /* fills counter-clockwise */
+  [dir="rtl"] .row .state, [dir="rtl"] .row .title { font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AgentAwake v2 · the activity grid</h1>
+  <p>One row per agent session, one cell per minute, newest cell next to the notch. Brightness is how much the agent did in that minute. Amber only while it needs you. Reference notch 200 × 32 pt, 1 pt = 1 px.</p>
+</header>
+
+<div class="cols">
+<!-- Column 1 -->
+<div class="col">
+
+  <figure>
+    <figcaption><b>Collapsed</b><span>3 rows × 6 columns of 6 pt cells, 2 gap, last 6 minutes. Wings 68, total 336. Rows stay centered</span></figcaption>
+    <div class="stack">
+      <div><p class="tag">1 agent · api-gateway busy</p>
+        <div class="screen" style="height:56px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:40</div></div>
+        <div class="shape" data-w="336" data-rb="10"><div class="content"><div class="band">
+          <div class="wing agents"><div class="grid" data-rows="342434"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+        </div></div></div></div></div>
+      <div><p class="tag">2 agents · notch-ui started 4 minutes ago and is still quiet</p>
+        <div class="screen" style="height:56px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:40</div></div>
+        <div class="shape" data-w="336" data-rb="10"><div class="content"><div class="band">
+          <div class="wing agents"><div class="grid" data-rows="342434 001121"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+        </div></div></div></div></div>
+      <div><p class="tag">3 agents · billing-migration has waited 2 minutes for approval</p>
+        <div class="screen" style="height:56px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:42</div></div>
+        <div class="shape" data-w="336" data-rb="10"><div class="content"><div class="band">
+          <div class="wing agents"><div class="grid" data-rows="2343aa 243443 112132"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+        </div></div></div></div></div>
+      <div><p class="tag">5 agents · top 3 by rank, grid drops to 4 columns, +2 at the outer end</p>
+        <div class="screen" style="height:56px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:44</div></div>
+        <div class="shape" data-w="336" data-rb="10"><div class="content"><div class="band">
+          <div class="wing agents"><span class="more">+2</span><div class="grid" data-rows="aaaa 000r 3443"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="83"/></svg><span class="fig">83%</span></div>
+        </div></div></div></div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>Live activity</b><span>Grows down for 3 s, then collapses. The leading slot is the session's strip, or a usage bar</span></figcaption>
+    <div class="stack">
+      <div class="screen" style="height:96px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:42</div></div>
+        <div class="shape" data-w="440" data-rb="20"><div class="content"><div class="band">
+          <div class="wing agents"><div class="grid" data-rows="2343aa 243443 112132"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+          </div>
+          <div class="activity"><div class="slot"><div class="strip" data-s="0023342343aa"></div></div><div class="txt"><div class="t1">billing-migration</div><div class="t2 you">Needs approval · Bash</div></div><span class="fig" style="color:var(--muted)">codex</span></div>
+        </div></div></div>
+      <div class="screen" style="height:96px"><div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 20:36</div></div>
+        <div class="shape" data-w="440" data-rb="20"><div class="content"><div class="band">
+          <div class="wing agents"><div class="grid" data-rows="342434 112132"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="80"/></svg><span class="fig">80%</span></div>
+          </div>
+          <div class="activity"><div class="slot"><div class="bar"><b class="warn" style="width:80%"></b></div></div><div class="txt"><div class="t1">Claude 5h at 80%</div><div class="t2">Resets in 1h 12m</div></div></div>
+        </div></div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>Screen without a notch</b><span>Pill 28 tall, 6 below the menu bar. Same 3 × 6 grid, divider, ring</span></figcaption>
+    <div class="screen" style="height:80px">
+      <div class="menubar short"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:42</div></div>
+      <div class="pill" style="top:30px">
+        <div class="grid" data-rows="2343aa 243443 112132"></div>
+        <span class="sep"></span>
+        <svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span>
+      </div>
+    </div>
+  </figure>
+
+</div>
+
+<!-- Column 2 -->
+<div class="col">
+
+  <figure>
+    <figcaption><b>Peek, on hover</b><span>Each collapsed row becomes a 12-minute strip in front of its session. 440 wide, rows 32</span></figcaption>
+    <div class="screen" style="height:176px">
+      <div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:42</div></div>
+      <div class="shape" data-w="440" data-rb="20"><div class="content">
+        <div class="band">
+          <div class="wing agents"><div class="grid" data-rows="2343aa 243443 112132"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+        </div>
+        <div class="list">
+          <div class="row"><div class="strip" data-s="0023342343aa"></div><span class="title">billing-migration</span><span class="tool">codex</span><span class="state you">Needs approval</span><span class="dur">2m</span></div>
+          <div class="row hover"><div class="strip" data-s="344343243443"></div><span class="title">api-gateway</span><span class="tool">claude</span><span class="state">Working</span><span class="dur">14m</span></div>
+          <div class="row"><div class="strip" data-s="000000112132"></div><span class="title">notch-ui</span><span class="tool">cursor</span><span class="state">Working</span><span class="dur">6m</span></div>
+        </div>
+      </div></div>
+    </div>
+  </figure>
+
+  <figure dir="rtl" lang="ar">
+    <figcaption><b>Peek, Arabic</b><span>Mirrored. Agents on the right wing, time runs right to left, the newest cell still touches the notch and the title</span></figcaption>
+    <div class="screen" style="height:144px">
+      <div class="menubar"><div class="l"><span>الطرفية</span><span>تحرير</span><span>عرض</span></div><div class="r">الخميس 21:42</div></div>
+      <div class="shape" data-w="440" data-rb="20"><div class="content">
+        <div class="band">
+          <div class="wing agents"><div class="grid" data-rows="2343aa 243443"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig"><bdi dir="ltr">62%</bdi></span></div>
+        </div>
+        <div class="list">
+          <div class="row"><div class="strip" data-s="0023342343aa"></div><span class="title"><bdi>billing-migration</bdi></span><span class="tool"><bdi>codex</bdi></span><span class="state you">بانتظار موافقتك</span><span class="dur"><bdi>2 د</bdi></span></div>
+          <div class="row"><div class="strip" data-s="344343243443"></div><span class="title"><bdi>api-gateway</bdi></span><span class="tool"><bdi>claude</bdi></span><span class="state">يعمل</span><span class="dur"><bdi>14 د</bdi></span></div>
+        </div>
+      </div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption><b>Cells</b><span>Ink steps on #000, about 20 L* apart. Amber and red are states, not intensities</span></figcaption>
+    <div class="sheet">
+      <div class="scale">
+        <div><i class="big k0"></i><i class="k k0"></i><span>Not working</span><small>track<br>#EEF0F5 12%</small></div>
+        <div><i class="big k1"></i><i class="k k1"></i><span>Working, quiet</span><small>0 events<br>#434A5A</small></div>
+        <div><i class="big k2"></i><i class="k k2"></i><span>Light</span><small>1–4<br>#7A8296</small></div>
+        <div><i class="big k3"></i><i class="k k3"></i><span>Steady</span><small>5–14<br>#B3B9C6</small></div>
+        <div><i class="big k4"></i><i class="k k4"></i><span>Busy</span><small>15+<br>#EEF0F5</small></div>
+        <div><i class="big ka"></i><i class="k ka"></i><span>Needs you</span><small>each minute<br>#E0A84A</small></div>
+        <div><i class="big kr"></i><i class="k kr"></i><span>Failed, stuck</span><small>newest only<br>#E5484D</small></div>
+      </div>
+      <div class="read">
+        <div class="strip x3" data-s="0023342343aa"></div>
+        <div class="ends"><span>12 min ago</span><span>now</span></div>
+        <p>Events per minute, counted at most once per 2 s. billing-migration worked steadily, then stopped for approval 2 minutes ago</p>
+      </div>
+    </div>
+  </figure>
+
+</div>
+
+<!-- Column 3 -->
+<div class="col">
+  <figure>
+    <figcaption><b>Expanded, on click</b><span>Sessions, the last 7 days as an hour heatmap, usage, awake status. Same 440 width as peek</span></figcaption>
+    <div class="screen" style="height:728px">
+      <div class="menubar"><div class="l"><span>Terminal</span><span>Shell</span><span>Edit</span><span>View</span></div><div class="r">Thu 4 Dec 21:42</div></div>
+      <div class="shape" data-w="440" data-rb="20"><div class="content">
+        <div class="band">
+          <div class="wing agents"><div class="grid" data-rows="2343aa 243443 112132"></div></div><div></div>
+          <div class="wing usage"><svg class="ring" viewBox="0 0 14 14"><circle class="t" cx="7" cy="7" r="6"/><circle class="v" cx="7" cy="7" r="6" data-pct="62"/></svg><span class="fig">62%</span></div>
+        </div>
+        <div class="label">Sessions</div>
+        <div class="list" style="padding-bottom:0">
+          <div class="row"><div class="strip" data-s="0023342343aa"></div><span class="title">billing-migration</span><span class="tool">codex</span><span class="state you">Needs approval</span><span class="dur">2m</span></div>
+          <div class="row"><div class="strip" data-s="344343243443"></div><span class="title">api-gateway</span><span class="tool">claude</span><span class="state">Working</span><span class="dur">14m</span></div>
+          <div class="row"><div class="strip" data-s="000000112132"></div><span class="title">notch-ui</span><span class="tool">cursor</span><span class="state">Working</span><span class="dur">6m</span></div>
+          <div class="row"><div class="strip" data-s="343320000000"></div><span class="title">docs-site</span><span class="tool">claude</span><span class="state">Done</span><span class="dur">31m</span></div>
+          <div class="row"><div class="strip" data-s="000000000000"></div><span class="title">dotfiles</span><span class="tool">gemini</span><span class="state">Idle</span><span class="dur">1h 05m</span></div>
+        </div>
+        <div class="label" style="margin-top:8px">Last 7 days<small>38h 20m agent time</small></div>
+        <div class="cardbox week">
+          <div class="axis"><span style="grid-column:2">0</span><span style="grid-column:8">6</span><span style="grid-column:14">12</span><span style="grid-column:20">18</span></div>
+          <div class="days"></div>
+          <div class="foot"><span>Awake with the lid closed · 5h 10m</span>
+            <span class="legend"><span>0m</span><i class="k0"></i><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><span>90m+</span></span></div>
+        </div>
+        <div class="label" style="margin-top:8px">Usage</div>
+        <div class="cardbox">
+          <div class="prov"><h3>Claude<small>max</small></h3>
+            <div class="win"><span class="wk">5h</span><span class="bar"><b style="width:62%"></b></span><span class="p">62%</span><span class="reset">resets in 1h 48m</span></div>
+            <div class="win"><span class="wk">7d</span><span class="bar"><b style="width:41%"></b></span><span class="p">41%</span><span class="reset">resets Mon 09:00</span></div>
+          </div>
+          <div class="prov"><h3>Codex<small>plus</small></h3>
+            <div class="win"><span class="wk">5h</span><span class="bar"><b style="width:18%"></b></span><span class="p">18%</span><span class="reset">resets in 3h 05m</span></div>
+            <div class="win"><span class="wk">7d</span><span class="bar"><b class="warn" style="width:83%"></b></span><span class="p">83%</span><span class="reset">resets Thu 14:20</span></div>
+          </div>
+        </div>
+        <div class="awake"><span class="cellmark"></span><p>Awake · 2 agents working · battery floor 20%</p><span class="ghost">Settings</span></div>
+      </div></div>
+    </div>
+  </figure>
+</div>
+</div>
+
+<script>
+  // Cells from strings, oldest first. 0–4 ink steps, a amber, r red, n not drawn. Flex order handles RTL.
+  const cell = c => `<i class="k k${c}"></i>`;
+  document.querySelectorAll('.strip[data-s]').forEach(s => { s.innerHTML = [...s.dataset.s].map(cell).join(''); });
+  document.querySelectorAll('.grid[data-rows]').forEach(g => {
+    g.innerHTML = g.dataset.rows.split(' ').map(r => `<div class="strip">${[...r].map(cell).join('')}</div>`).join('');
+  });
+
+  // Week heatmap: rows oldest first, 24 hours, n = not yet (today after now).
+  const week = [
+    ['Fri', '000000000123432343210000'],
+    ['Sat', '000000000000012100000000'],
+    ['Sun', '000000000000000000123100'],
+    ['Mon', '000000000234443334321122'],
+    ['Tue', '332100000134443444432211'],
+    ['Wed', '110000000244434443321000'],
+    ['Today', '0000000001343443433212nn'],
+  ];
+  const fills = { 0: 'var(--c0)', 1: 'var(--c1)', 2: 'var(--c2)', 3: 'var(--c3)', 4: 'var(--c4)', n: 'transparent' };
+  document.querySelectorAll('.days').forEach(d => {
+    d.innerHTML = week.map(([name, hrs]) =>
+      `<div class="day"><b class="${name === 'Today' ? 'now' : ''}">${name}</b>${[...hrs].map(h => `<i style="background:${fills[h]}"></i>`).join('')}</div>`
+    ).join('');
+  });
+
+  // Shapes: concave 6 pt flares into the top edge, straight sides, rounded bottom corners.
+  const NOTCH_CENTER = 280, FLARE = 6;
+  function notchPath(w, h, rb, rf) {
+    const l = rf, r = rf + w;
+    return `M0 0 A${rf} ${rf} 0 0 1 ${l} ${rf} L${l} ${h - rb} A${rb} ${rb} 0 0 0 ${l + rb} ${h} ` +
+           `L${r - rb} ${h} A${rb} ${rb} 0 0 0 ${r} ${h - rb} L${r} ${rf} A${rf} ${rf} 0 0 1 ${r + rf} 0 Z`;
+  }
+  document.querySelectorAll('.shape').forEach(shape => {
+    const w = +shape.dataset.w, rb = +shape.dataset.rb;
+    const content = shape.querySelector('.content');
+    content.style.width = w + 'px';
+    content.style.marginLeft = FLARE + 'px';
+    const h = Math.ceil(content.offsetHeight / 4) * 4;
+    shape.style.left = (NOTCH_CENTER - w / 2 - FLARE) + 'px';
+    shape.style.width = (w + 2 * FLARE) + 'px';
+    shape.style.height = h + 'px';
+    shape.insertAdjacentHTML('afterbegin',
+      `<svg width="${w + 2 * FLARE}" height="${h}"><path d="${notchPath(w, h, rb, FLARE)}"/></svg>`);
+  });
+  // Usage rings.
+  document.querySelectorAll('circle.v').forEach(c => {
+    const pct = +c.dataset.pct, len = 2 * Math.PI * 6;
+    c.setAttribute('stroke-dasharray', `${len * pct / 100} ${len}`);
+    if (pct >= 95) c.style.stroke = 'var(--danger)'; else if (pct >= 80) c.style.stroke = 'var(--accent)';
+  });
+</script>
+</body>
+</html>
