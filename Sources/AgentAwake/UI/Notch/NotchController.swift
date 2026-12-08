@@ -14,6 +14,8 @@ final class NotchController {
     var frozenClock = false
 
     private var windows: [String: NotchWindow] = [:]
+    /// The desktop widget (Phase 6), while the setting is on. Shares the model, the minute timer and the pauses.
+    private var desktop: DesktopWidgetWindow?
     private var queue = LiveActivityQueue()
     private var transitions = SessionTransitions()
     private var minuteTimer: Timer?
@@ -65,6 +67,7 @@ final class NotchController {
             _ = model.monitor.notchSessions
             _ = settings.showInNotch
             _ = settings.noNotchMode
+            _ = settings.desktopWidget
             _ = model.usage?.snapshots
         } onChange: { [weak self] in
             DispatchQueue.main.async {
@@ -105,8 +108,30 @@ final class NotchController {
                 windows[key] = NotchWindow(kind: kind, model: model, settings: settings, controller: self)
             }
         }
+        reconcileDesktop()
         update()
     }
+
+    /// The desktop widget on its remembered display, else the main screen (the one with the menu bar).
+    private func reconcileDesktop() {
+        guard let size = settings.desktopWidget,
+              let screen = NSScreen.screens.first(where: { $0.displayID == settings.desktopDisplay }) ?? NSScreen.screens.first
+        else {
+            desktop?.close()
+            desktop = nil
+            return
+        }
+        if let desktop {
+            desktop.configure(size: size, screen: screen)
+        } else {
+            let widget = DesktopWidgetWindow(size: size, screen: screen, model: model, settings: settings)
+            widget.onVisibilityChange = { [weak self] in self?.update() }
+            desktop = widget
+        }
+    }
+
+    /// For tests: the desktop widget's window, if the setting is on.
+    var desktopWindow: NSPanel? { desktop?.window }
 
     // MARK: Updates
 
@@ -117,6 +142,7 @@ final class NotchController {
         let visible = !NotchRows.visible(sessions, now: model.now).isEmpty
         let shown = settings.showInNotch && (visible || model.live != nil)
         for window in windows.values { window.setShown(shown) }
+        desktop?.relayout()
         scheduleDoneExpiry(sessions)
         scheduleMinute()
     }
@@ -133,7 +159,7 @@ final class NotchController {
 
     /// One wall-clock-aligned timer for every grid (tolerance 1 s), only while something is shown and drawing.
     private func scheduleMinute() {
-        let anyShown = windows.values.contains { $0.surface.shown }
+        let anyShown = windows.values.contains { $0.surface.shown } || desktop?.isVisible == true
         guard anyShown, paused.isEmpty, !frozenClock else {
             minuteTimer?.invalidate()
             minuteTimer = nil

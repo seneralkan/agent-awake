@@ -36,6 +36,26 @@ enum NotchSnapshot {
             write(notchStrip(model: model, surface: surface), to: dir.appendingPathComponent("\(name).png"))
         }
         write(pillStrip(model: model()), to: dir.appendingPathComponent("notch-pill.png"))
+        let desktops: [(String, DesktopWidgetSize, Language)] = [
+            ("desktop-small", .small, .en), ("desktop-medium", .medium, .en), ("desktop-large", .large, .en),
+            ("desktop-medium-ar", .medium, .ar),
+        ]
+        for (name, size, lang) in desktops {
+            write(desktopTile(model: model(lang), size: size), to: dir.appendingPathComponent("\(name).png"))
+        }
+    }
+
+    /// The desktop widget on a patch of wallpaper, 24pt around it.
+    private static func desktopTile(model: NotchModel, size: DesktopWidgetSize) -> (AnyView, CGSize) {
+        let widget = DesktopWidgetGeometry.size(size, rows: model.listSessions.count, usageBlocks: model.usageBlocks)
+        let tile = CGSize(width: widget.width + 48, height: widget.height + 48)
+        let view = ZStack {
+            Color(hex: 0x262A33)
+            DesktopWidgetView(model: model, surface: NotchSurface(mode: .expanded, shown: true), size: size)
+                .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
+        }
+        .frame(width: tile.width, height: tile.height)
+        return (AnyView(view), tile)
     }
 
     // MARK: Strips

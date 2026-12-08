@@ -330,6 +330,18 @@ struct SettingsCard: View {
                 }
             }
             RowDivider()
+            SettingRow(icon: "widget.small", title: lang.t(.desktopWidget), typo: typo) {
+                SegmentPicker(options: [nil] + DesktopWidgetSize.allCases.map(Optional.some), selection: $notch.desktopWidget,
+                              mono: false) { size in
+                    switch size {
+                    case nil: lang.t(.widgetOff)
+                    case .small: lang.t(.widgetS)
+                    case .medium: lang.t(.widgetM)
+                    case .large: lang.t(.widgetL)
+                    }
+                }
+            }
+            RowDivider()
             SettingRow(icon: batteryIcon, title: lang.t(.batteryFloor), typo: typo,
                        detail: guardian.onBattery ? "\(guardian.batteryPercent)%" : nil) {
                 SegmentPicker(options: SleepGuard.batteryFloorOptions, selection: $guardian.batteryFloor, mono: true) { "\($0)%" }

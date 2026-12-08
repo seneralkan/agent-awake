@@ -47,6 +47,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startDemo(state: i + 1 < args.count ? args[i + 1] : "collapsed")
             return
         }
+        // `AgentAwake --demo-desktop [small|medium|large]`: the desktop widget with the same demo data (notch off).
+        if let i = args.firstIndex(of: "--demo-desktop") {
+            let size = i + 1 < args.count ? DesktopWidgetSize(rawValue: args[i + 1]) : nil
+            startDemo(state: "collapsed", desktop: size ?? .medium)
+            return
+        }
         live = true
         // v1 users: move the Claude Code hooks to the v2 event set (only if AgentAwake's hooks are installed).
         HookBridge.live.upgradeIfNeeded()
@@ -69,12 +75,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.start()
     }
 
-    private func startDemo(state: String) {
+    private func startDemo(state: String, desktop: DesktopWidgetSize? = nil) {
         NSApp.setActivationPolicy(.accessory)
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("AgentAwakeDemo-\(UUID().uuidString)")
         let (_, model, _) = PanelPreview.make(home: home, isStatic: false)
         // Notch settings from the demo's temp defaults would hide the notch if they said so; use fresh ones.
         let settings = NotchSettings(defaults: UserDefaults(suiteName: home.appendingPathComponent("notch").path)!)
+        if let desktop {
+            settings.showInNotch = false
+            settings.desktopWidget = desktop
+        }
         let notch = NotchController(model: model, settings: settings)
         notch.frozenClock = true
         model.onFocus = { HostAppFocus.focus($0) }

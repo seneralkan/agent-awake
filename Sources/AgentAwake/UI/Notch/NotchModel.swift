@@ -16,6 +16,14 @@ final class NotchSettings {
         didSet { defaults.set(noNotchMode.rawValue, forKey: Self.noNotchKey) }
     }
 
+    /// `Desktop widget`: off (nil), or the size of the panel on the desktop (Phase 6). Off by default.
+    var desktopWidget: DesktopWidgetSize? {
+        didSet {
+            if let desktopWidget { defaults.set(desktopWidget.rawValue, forKey: Self.desktopKey) }
+            else { defaults.removeObject(forKey: Self.desktopKey) }
+        }
+    }
+
     /// A collapsible card of the menu bar panel.
     enum PanelSection: String, CaseIterable { case sessions, usage, settings }
     /// The panel cards that are open. Only `Sessions` is open at first, so the panel stays short.
@@ -25,13 +33,15 @@ final class NotchSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
     static let showKey = "notch.show", noNotchKey = "notch.withoutNotch", pillKey = "notch.pill.",
-               sectionsKey = "panel.openSections"
+               sectionsKey = "panel.openSections", desktopKey = "desktop.size", desktopOriginKey = "desktop.origin.",
+               desktopDisplayKey = "desktop.display"
     static let defaultOpenSections: Set<PanelSection> = [.sessions]
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
         showInNotch = defaults.object(forKey: Self.showKey) as? Bool ?? true
         noNotchMode = defaults.string(forKey: Self.noNotchKey).flatMap(NoNotchMode.init(rawValue:)) ?? .pill
+        desktopWidget = defaults.string(forKey: Self.desktopKey).flatMap(DesktopWidgetSize.init(rawValue:))
         openSections = defaults.stringArray(forKey: Self.sectionsKey).map { Set($0.compactMap(PanelSection.init)) }
             ?? Self.defaultOpenSections
     }
@@ -53,7 +63,34 @@ final class NotchSettings {
             defaults.set([Double(offset.width), Double(offset.height)], forKey: Self.pillKey + "\(display)")
         }
     }
+
+    /// The desktop widget's top-left on one display, as an offset from the screen's top-left corner (x right, y down).
+    /// Nil: the default spot (top right of the visible frame).
+    func desktopOffset(display: UInt32) -> CGPoint? {
+        guard let pair = defaults.array(forKey: Self.desktopOriginKey + "\(display)") as? [Double], pair.count == 2 else { return nil }
+        return CGPoint(x: pair[0], y: pair[1])
+    }
+
+    func setDesktopOffset(_ offset: CGPoint?, display: UInt32) {
+        if let offset {
+            defaults.set([Double(offset.x), Double(offset.y)], forKey: Self.desktopOriginKey + "\(display)")
+        } else {
+            defaults.removeObject(forKey: Self.desktopOriginKey + "\(display)")
+        }
+    }
+
+    /// The display the desktop widget was last placed on (by dragging it there). Nil: the main screen.
+    var desktopDisplay: UInt32? {
+        get { (defaults.object(forKey: Self.desktopDisplayKey) as? NSNumber)?.uint32Value }
+        set {
+            if let newValue { defaults.set(NSNumber(value: newValue), forKey: Self.desktopDisplayKey) }
+            else { defaults.removeObject(forKey: Self.desktopDisplayKey) }
+        }
+    }
 }
+
+/// The desktop widget's sizes, named after the WidgetKit families.
+enum DesktopWidgetSize: String, CaseIterable, Sendable { case small, medium, large }
 
 /// What every notch surface (notch window, pill window, off-screen renders) reads: the sessions, cells, usage,
 /// awake status and the current live activity. Interaction state (hover, expanded) lives in `NotchSurface`.

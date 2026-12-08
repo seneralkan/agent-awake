@@ -182,3 +182,59 @@ struct PillGeometry: Equatable, Sendable {
         return CGRect(x: floor(midX - size.width / 2), y: floor(top - size.height), width: size.width, height: size.height)
     }
 }
+
+/// Where the desktop widget goes on one screen (Phase 6). Positions are offsets of the widget's top-left from the
+/// screen's top-left corner (x right, y down), so they survive a change of resolution and arrangement.
+struct DesktopWidgetGeometry: Equatable, Sendable {
+    let screen: ScreenInfo
+
+    /// Default distance from the visible frame's top-right corner.
+    static let inset: CGFloat = 24
+    /// Dragging snaps to this grid.
+    static let snap: CGFloat = 8
+    static let smallSide: CGFloat = 176
+    static let mediumHeight: CGFloat = 176
+
+    /// Small is square; Medium and Large are the notch's open width. Large grows with the sessions like Expanded.
+    static func size(_ size: DesktopWidgetSize, rows: Int, usageBlocks: [Int]) -> CGSize {
+        switch size {
+        case .small: CGSize(width: smallSide, height: smallSide)
+        case .medium: CGSize(width: NotchLayout.openMinWidth, height: mediumHeight)
+        case .large: CGSize(width: NotchLayout.openMinWidth, height: NotchLayout.expandedBody(rows: rows, usageBlocks: usageBlocks))
+        }
+    }
+
+    /// Top right of the visible frame, `inset` in from both edges.
+    func defaultOffset(size: CGSize) -> CGPoint {
+        let visible = screen.visibleFrame
+        return CGPoint(x: visible.maxX - Self.inset - size.width - screen.frame.minX,
+                       y: screen.frame.maxY - (visible.maxY - Self.inset))
+    }
+
+    /// Keeps the whole widget inside the visible frame (under the menu bar, above the Dock). A widget taller than the
+    /// visible frame keeps its top edge on screen.
+    func clamp(_ offset: CGPoint, size: CGSize) -> CGPoint {
+        let visible = screen.visibleFrame
+        let minX = visible.minX - screen.frame.minX
+        let maxX = max(minX, visible.maxX - size.width - screen.frame.minX)
+        let minY = screen.frame.maxY - visible.maxY
+        let maxY = max(minY, screen.frame.maxY - visible.minY - size.height)
+        return CGPoint(x: min(max(offset.x, minX), maxX), y: min(max(offset.y, minY), maxY))
+    }
+
+    /// The nearest point on the snap grid, then clamped (an edge wins over the grid).
+    func snapped(_ offset: CGPoint, size: CGSize) -> CGPoint {
+        clamp(CGPoint(x: (offset.x / Self.snap).rounded() * Self.snap, y: (offset.y / Self.snap).rounded() * Self.snap), size: size)
+    }
+
+    /// Window frame (AppKit coordinates, integral) for an offset.
+    func frame(offset: CGPoint, size: CGSize) -> CGRect {
+        CGRect(x: floor(screen.frame.minX + offset.x), y: floor(screen.frame.maxY - offset.y - size.height),
+               width: size.width, height: size.height)
+    }
+
+    /// The offset of a window frame on this screen (the inverse of `frame`).
+    func offset(of frame: CGRect) -> CGPoint {
+        CGPoint(x: frame.minX - screen.frame.minX, y: screen.frame.maxY - frame.maxY)
+    }
+}
