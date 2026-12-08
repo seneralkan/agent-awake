@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your agents live in the notch. Close the lid, they keep working.</b><br>
-  A tiny native macOS app that shows what each AI coding agent is doing, which one needs you, and how much of your usage limit is left. While an agent works, your Mac stays awake, even with the lid closed, and sleep comes back when the work is done.
+  A tiny native macOS app that shows, in the notch or on your desktop, what each AI coding agent is doing, which one needs you, and how much of your usage limit is left. While an agent works, your Mac stays awake, even with the lid closed, and sleep comes back when the work is done.
 </p>
 
 <p align="center">
@@ -56,6 +56,23 @@ Amber is the only accent color, and it means one thing: something is waiting for
   &nbsp;
   <img src="docs/notch-needs-you.png" width="440" alt="A live activity: a session needs approval to run Bash">
 </p>
+
+### On your desktop, too
+
+Turn on **Desktop widget** in Settings and the same live view sits on your desktop, under your windows, like a system widget. It updates the minute a cell changes, as the notch does, and stops drawing while a window covers it. Off by default.
+
+<p align="center">
+  <img src="docs/desktop-small.png" width="224" alt="The Small desktop widget: one agent needs you, a minute grid of three sessions and the Codex weekly limit at 84%">
+  <img src="docs/desktop-medium.png" width="488" alt="The Medium desktop widget: three session rows with their activity strips, state and duration">
+</p>
+
+| Size | Shows |
+|---|---|
+| **Small** | What needs you, a minute grid of your busiest sessions, your fullest usage limit |
+| **Medium** | Up to three session rows with their last 12 minutes. Click one to jump to its terminal or IDE |
+| **Large** | Everything the expanded notch shows: every session, the last 7 days, usage limits |
+
+Drag it anywhere: it snaps to an 8-point grid and remembers its spot on each display. Right-click to change the size, open Settings or hide it.
 
 ### Usage limits, from files already on your Mac
 
@@ -298,6 +315,9 @@ They prevent idle sleep, which is a different thing. Closing the lid puts the Ma
 
 **My Mac has no notch, or I use an external display.**
 Choose **Pill** in Settings to get a small draggable bar at the top of the screen with the same grid, or **Menu bar only**. The pill shows on the display with the active menu bar. You can also turn the notch off entirely.
+
+**Is the desktop widget a real macOS widget?**
+No. AgentAwake draws it itself, on the desktop layer under your windows. A WidgetKit widget can't update live (macOS refreshes widgets on a budget, about once a minute at best) and sharing data with it needs an App Group, which in practice means a paid Apple Developer signing identity. You add it from AgentAwake's Settings instead of the Edit Widgets gallery. It is off by default.
 
 **Does it slow down Claude Code?**
 The hooks are `async`, so Claude Code doesn't wait for them, and each one appends a single line to a file.

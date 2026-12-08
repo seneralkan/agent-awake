@@ -206,6 +206,17 @@
   @media (max-width: 560px) { .table-scroll .table { min-width: 520px; } }
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
   @media (max-width: 960px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  /* Desktop widget: both sizes side by side on one desk, captions under each */
+  /* #262A33 is the wallpaper the renders are drawn on, so the images melt into the desk */
+  .desk { background: #262A33; border: 1px solid var(--stroke); border-radius: 16px; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: center; align-items: flex-start; }
+  .desk figure { margin: 0; flex: 0 1 auto; min-width: 0; }
+  .desk img { display: block; height: auto; max-width: 100%; }
+  @media (max-width: 640px) { .desk { padding: 8px; } }
+  .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; }
+  @media (max-width: 860px) { .sizes { grid-template-columns: 1fr; gap: 24px; } }
+  .sizes > div { border-top: 1px solid var(--stroke-strong); padding-top: 20px; min-width: 0; }
+
   .split > *, .state > *, .states > *, .install > *, .cards > *, .steps > *, .trust > * { min-width: 0; }
 
   pre {
@@ -266,6 +277,7 @@
     <a class="brand" href="#top"><img src="icon.png" alt="" width="24" height="24">AgentAwake<span class="ver">2.0 beta</span></a>
     <ul>
       <li><a href="#notch">The notch</a></li>
+      <li><a href="#desktop">Desktop</a></li>
       <li><a href="#how">How it works</a></li>
       <li><a href="#trust">Privacy</a></li>
       <li><a href="#install">Install</a></li>
@@ -304,7 +316,7 @@
           <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake@beta</code>
           <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
         </div>
-        <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.1">download the 2.0 beta zip</a></p>
+        <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">download the 2.0 beta zip</a></p>
       </div>
       <div class="shot">
         <img src="notch-expanded.png" width="760" height="828" alt="The expanded notch: six agent sessions with their minute-by-minute activity strips, one needing approval in amber and one failed in red, a heatmap of the last 7 days, and Claude, Codex and Cursor usage limits.">
@@ -376,6 +388,47 @@
           <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5a6.5 6.5 0 1 0 6.5 6.5"/><path d="M9 2.5V9h6.5"/></svg>
           <h3>Usage limits, no sign-in</h3>
           <p class="text">Claude's 5-hour and weekly windows, Codex's limits and Cursor's monthly spend, read from files those tools already keep on your Mac.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="desktop">
+    <div class="wrap">
+      <p class="kicker">The desktop widget</p>
+      <h2>The same live view, on your desktop</h2>
+      <p class="sub">Turn on Desktop widget in Settings and your agents sit on the desktop, under your windows, like a system widget. It updates as live as the notch, the minute a cell changes, and stops drawing while a window covers it. Off by default.</p>
+
+      <div class="desk">
+        <figure>
+          <img src="desktop-small.png" width="224" height="224" loading="lazy" alt="The Small desktop widget: one agent needs you, a minute grid of three sessions and the Codex weekly limit at 84%.">
+        </figure>
+        <figure>
+          <img src="desktop-medium.png" width="488" height="224" loading="lazy" alt="The Medium desktop widget: the status line with a usage ring, then three session rows with their activity strips, state and duration.">
+        </figure>
+      </div>
+
+      <div class="sizes">
+        <div><h3>Small</h3><p class="text">What needs you, a minute grid of your busiest sessions, and your fullest usage limit</p></div>
+        <div><h3>Medium</h3><p class="text">The session rows from Peek with their last 12 minutes. Click one to jump to its terminal or IDE</p></div>
+        <div><h3>Large</h3><p class="text">Everything the expanded notch shows: every session, the last 7 days and your usage limits</p></div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v14M2 9h14M9 2 7 4M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg>
+          <h3>Put it anywhere</h3>
+          <p class="text">Drag it and it snaps to an 8-point grid. It remembers its spot on each display.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="2"/><path d="M6 7h6M6 11h4"/></svg>
+          <h3>Right-click for more</h3>
+          <p class="text">Switch between Small, Medium and Large, open Settings, or hide it.</p>
+        </div>
+        <div class="card">
+          <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 9S4 4 9 4s7.5 5 7.5 5-2.5 5-7.5 5-7.5-5-7.5-5Z"/><path d="M2.5 15.5l13-13"/></svg>
+          <h3>Costs nothing when covered</h3>
+          <p class="text">While a window covers it, the widget skips its minute ticks. It catches up the moment you see it again.</p>
         </div>
       </div>
     </div>
@@ -462,7 +515,7 @@
         </div>
         <div>
           <svg class="glyph" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5 2.5 9 6 13M12 5l3.5 4-3.5 4M10 3.5l-2 11"/></svg>
-          <div><h3>Open source, MIT</h3><p class="text">Pure Swift and SwiftUI with no dependencies. 169 tests run against fakes, never your real <code>pmset</code>, hooks or agents.</p></div>
+          <div><h3>Open source, MIT</h3><p class="text">Pure Swift and SwiftUI with no dependencies. 180 tests run against fakes, never your real <code>pmset</code>, hooks or agents.</p></div>
         </div>
       </div>
 
@@ -472,8 +525,8 @@
           <p class="text">Every release lists the SHA-256 of its zip in the release notes. Compare it with the file you downloaded.</p>
         </div>
         <div class="code">
-          <pre><code>shasum -a 256 AgentAwake-2.0.0-beta.1.zip</code></pre>
-          <button class="copy" type="button" data-copy="shasum -a 256 AgentAwake-2.0.0-beta.1.zip">Copy</button>
+          <pre><code>shasum -a 256 AgentAwake-2.0.0-beta.2.zip</code></pre>
+          <button class="copy" type="button" data-copy="shasum -a 256 AgentAwake-2.0.0-beta.2.zip">Copy</button>
         </div>
       </div>
     </div>
@@ -494,7 +547,7 @@ brew uninstall --cask agentawake
 brew install --cask seneralkan/tap/agentawake@beta</code></pre>
             <button class="copy" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
           </div>
-          <p class="note">Or download the zip from <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.1">the release page</a> and drag <code>AgentAwake.app</code> to Applications</p>
+          <p class="note">Or download the zip from <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">the release page</a> and drag <code>AgentAwake.app</code> to Applications</p>
         </div>
         <div>
           <h3><span>02</span>Allow the first launch</h3>
@@ -530,6 +583,10 @@ brew install --cask seneralkan/tap/agentawake@beta</code></pre>
         <div>Yes, it is system-wide: while it's on, the Mac won't sleep for any reason, including Apple menu → Sleep. The display still turns off and the screen still locks.</div>
       </details>
       <details>
+        <summary>Is the desktop widget a real macOS widget?</summary>
+        <div>No. AgentAwake draws it itself, on the desktop layer under your windows. A WidgetKit widget can't update live (macOS refreshes widgets on a budget) and sharing data with one needs a paid Apple Developer signing identity. You turn it on from AgentAwake's Settings, not the Edit Widgets gallery.</div>
+      </details>
+      <details>
         <summary>Does it slow down Claude Code?</summary>
         <div>No. The hooks are <code>async</code>, so Claude Code doesn't wait for them, and each one appends a single line to a file.</div>
       </details>
@@ -556,7 +613,7 @@ brew install --cask seneralkan/tap/agentawake@beta</code></pre>
         <code><span class="p">$ </span>brew install --cask seneralkan/tap/agentawake@beta</code>
         <button class="copy primary" type="button" data-copy="brew install --cask seneralkan/tap/agentawake@beta">Copy</button>
       </div>
-      <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.1">download the 2.0 beta zip</a></p>
+      <p class="alt">Or <a href="https://github.com/seneralkan/agent-awake/releases/tag/v2.0.0-beta.2">download the 2.0 beta zip</a></p>
     </div>
   </section>
 </main>

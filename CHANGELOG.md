@@ -14,6 +14,7 @@ AgentAwake 2 puts your agents in the MacBook notch. Keeping the Mac awake with t
 - **Usage limits** from local files only: Claude 5-hour and 7-day (Claude Code's cache in `~/.claude.json`) Codex 5-hour and weekly (`rate_limits` in Codex rollout files), and Cursor's monthly spend against the plan limit (`$12.14 / $80`, from the snapshot Cursor caches in its own settings database, opened read-only). Alerts at 80% and 95%. A tool that hasn't been used since its windows reset shows `no data since <date>`.
 - **Live activities**: the notch opens for 3 seconds when a session needs approval or input, finishes or fails, and when a usage window crosses 80% or 95%.
 - **Click a session** to bring its terminal or IDE to the front.
+- **Desktop widget** (off by default): the same live view on the desktop in three sizes, Small, Medium and Large. Drawn by AgentAwake on the desktop layer under your windows (not WidgetKit, so it updates as live as the notch), draggable with an 8pt snap and remembered per display, with a right-click menu for size, Settings and Hide. It stops drawing while a window covers it. `--demo-desktop [small|medium|large]` shows it with demo data.
 - **Pill** for screens without a notch: a small draggable bar at the top of the screen with the same grid. Menu-bar-only mode and a switch to turn the notch off.
 - **Per-session state** for every agent: working, needs you, done, failed, no progress, idle.
 - Claude Code sessions are read from `~/.claude/sessions/*.json`, so title, folder and busy/idle state are available even without hooks.

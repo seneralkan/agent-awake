@@ -14,8 +14,9 @@ Keep-awake stays the core; on top of it come a live agent view, usage/limit trac
 4. [Phase 3: Usage](./phase-3-usage.md): `UsageService` with Codex (local), then Claude, then Cursor (opt-in); usage cards and threshold alerts.
 5. [Phase 4: Polish and release](./phase-4-polish-release.md): click-to-focus, `done`/`failed` live activities, sounds, 6-language strings, README, Homebrew cask, version 2.0.
 6. [Phase 5: Approvals (v2.1)](./phase-5-approvals.md): Allow/Deny from the notch via a blocking `PermissionRequest` hook, off by default, with fail-to-normal; separate PR and security review.
+7. [Phase 6: Desktop widget](./phase-6-desktop-widget.md): the live notch view as an app-drawn panel on the desktop (Small/Medium/Large), off by default; not WidgetKit. Apple Watch is deferred (reasons in the file). Ships in the 2.0 beta.
 
-v2.0 = Phases 0–4, macOS 14+. Approve/deny ships in v2.1 (see [Decisions](#decisions)).
+v2.0 = Phases 0–4 and 6, macOS 14+. Approve/deny ships in v2.1 (see [Decisions](#decisions)).
 
 ## Product definition
 

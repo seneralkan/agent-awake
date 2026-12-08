@@ -34,6 +34,9 @@ Both modes render without screen-recording permission and use fixed demo data, n
 # Show the notch with a fixed demo scene (NotchPreview): several sessions in every state,
 # a filled 7-day heatmap and usage figures
 ./build/AgentAwake.app/Contents/MacOS/AgentAwake --demo-notch
+
+# The desktop widget with the same scene (small, medium or large)
+./build/AgentAwake.app/Contents/MacOS/AgentAwake --demo-desktop large
 ```
 
 For UI changes, check at least English and Arabic (right to left), with and without a notch, and with **Reduce Motion** and **Increase Contrast** turned on in System Settings → Accessibility → Display.
@@ -42,7 +45,7 @@ For UI changes, check at least English and Arabic (right to left), with and with
 
 ```
 Sources/AgentAwake/
-  App.swift            entry point; --uninstall-hooks, --render-screenshot and --demo-notch modes
+  App.swift            entry point; --uninstall-hooks, --render-screenshot, --demo-notch and --demo-desktop modes
   Model/               AgentSession and AgentState, ActivityEvent, UsageSnapshot
   Sources/             detection, one AgentSource per agent
                        ClaudeHookSource (hook events + the session state machine), ClaudeSessionSource,
@@ -57,6 +60,7 @@ Sources/AgentAwake/
                        FileWatch, Notifier
   UI/MenuBar/          StatusController, PanelView, MenuBarIcon, PanelPreview
   UI/Notch/            the notch window, shape, views and activity grid
+  UI/Desktop/          the desktop widget: its window (desktop level, drag, menu) and its three sizes
   UI/NotchPreview.swift  deterministic demo scene for screenshots and --demo-notch
   UI/Localization.swift  all user-facing strings, 6 languages
 Tests/AgentAwakeTests/ unit tests; Support/ holds the fakes

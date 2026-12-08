@@ -543,6 +543,19 @@ The owner approved a2 with one change: the round lamp becomes the grid's **cell*
 - [x] Idle notch draws nothing. Drawing stops with the lid closed; counting doesn't
 - [x] Activity history is local, counts only, 7 days, and can be cleared
 
+## 16. Desktop widget (Phase 6)
+
+The notch's live view on the desktop, for people who want it in sight without hovering. Same model, same cells, same rule for amber. It is a panel the app draws itself, not WidgetKit, because WidgetKit cannot update live (see [phase-6-desktop-widget.md](./phase-6-desktop-widget.md)).
+
+- **Chrome:** the pill panel's: black (`Theme.notch`) with a 1pt hairline at 10% (20% with Increase Contrast), radius 20, the system window shadow. No other surface color, so the cards inside (week, usage) keep their contrast.
+- **Small, 176 × 176, 16 inset:** headline (awake cell 8 + the hero title, wrapping to two lines, `+N` trailing), the minute grid of up to 3 sessions at a larger metric (9pt cells, 3pt gap, radius 2.25; 12 columns fill 141 of the 144 inside), then the fullest usage window (ring · `Provider window` · percent) or the awake line when usage is off.
+- **Medium, 440 × 176:** headline with the usage wing trailing (40 with the 16 top inset), 3 session rows (the compact row: the tool name is dropped first), then a 24pt line: `+N more`, or the awake line.
+- **Large, 440 × Expanded's body:** `ExpandedView` as is, growing with the sessions; the window keeps its top-left.
+- **Headline:** what needs you first (`1 agent needs you`), then Paused, Low battery, Agents at work, All quiet. Amber only through the cell and the rows.
+- **Place:** one level above the Finder's desktop icons, so windows cover it. Every Space; still in Mission Control and Show Desktop; not on full-screen Spaces. Default: top right of the visible frame, 24 in. Drags snap to 8 and stay inside the visible frame; the spot is stored per display as an offset from the screen's top-left.
+- **Interaction:** a press that moves more than 3pt drags; otherwise it is a click (a row focuses its app, Settings opens the panel). Right-click or Control-click: Small, Medium, Large, Settings…, Hide desktop widget. The window never takes the keyboard.
+- **Cost:** shares the notch's minute timer and pauses; the timer runs while the widget is visible, and a window covering it counts as not visible (`occlusionState`).
+
 ---
 
 Part of this document's method: unslop by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0.
